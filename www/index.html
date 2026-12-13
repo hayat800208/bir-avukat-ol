@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avukat Kariyeri</title>
+<meta name="claude:search" content="Türkçe, piksel sanatlı avukatlık kariyeri oyunu. Oyuncu sınav geçer, piksel mahkeme salonunda dava seçip savunma yapar, evinde yaşar, telefon kullanır, karakterini giydirir ve altın, hisse, fon, dijital paraya yatırım yapar.">
+<style>
+:root{color-scheme:dark;--bg:#0c1924;--kart:#172a37;--cizgi:#2d4756;--yazi:#f2f6f7;--soluk:#9fb6c0;--altin:#f2c66d;--koyu:#231904;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:inherit;margin:0}
+body{background:var(--bg);color:var(--yazi);font:16px/1.4 system-ui,sans-serif;min-height:100vh}
+main{max-width:640px;margin:auto;padding:12px 12px 90px}
+h1{color:var(--altin);text-align:center;font-size:34px;font-weight:900;margin:48px 0 28px}
+h1::before{content:'⚖️';display:block;font-size:64px}
+h2{font-size:18px;margin:0 0 6px}
+.kart{background:linear-gradient(150deg,#1d3846,var(--kart));border:1px solid var(--cizgi);border-radius:18px;margin-bottom:12px;padding:14px}
+button{font:600 16px/1.35 system-ui,sans-serif;color:var(--yazi);width:100%;min-height:56px;text-align:left;background:#1c3341;border:1px solid var(--cizgi);border-bottom:4px solid #07111a;border-radius:16px;margin-bottom:10px;padding:12px 16px}
+button:active{transform:translateY(2px);border-bottom-width:2px}
+button:focus-visible{outline:3px solid var(--altin)}
+button.ana{background:linear-gradient(#ffdc8f,#e9b654);color:var(--koyu);border-color:#ffe6ac;border-bottom-color:#9a6f20;font-weight:800;font-size:18px;text-align:center}
+button:disabled{opacity:.4}
+.soluk{color:var(--soluk);font-size:13px}
+.ust{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:6px;margin-bottom:12px}
+.ust div{background:var(--kart);border:1px solid var(--cizgi);border-radius:14px;padding:6px 8px;font-weight:800;font-size:14px;white-space:nowrap}
+.ust small{display:block;color:var(--soluk);font-weight:500;font-size:11px}
+nav{position:fixed;z-index:2;left:0;right:0;bottom:0;display:flex;gap:4px;background:#081119;border-top:1px solid var(--cizgi);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{margin:0;border:0;background:none;text-align:center;font-size:12px;color:var(--soluk);padding:4px;white-space:pre-line}
+nav button.sec{background:#1c3341;color:var(--altin)}
+.sira{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.sira button{margin:0;padding:6px 2px;min-height:44px;text-align:center;font-size:13px}
+canvas{image-rendering:pixelated;display:block}
+.sahne{display:flex;justify-content:space-around;align-items:flex-end;background:linear-gradient(#2c5066 74%,#7a5136 74%);min-height:180px;text-align:center;font-size:12px;font-weight:700}
+.sahne canvas{width:96px;height:144px;margin:0 auto 4px}
+.balon{background:#fff;color:#14222b;font-weight:700;font-size:17px}
+.sure{height:8px;background:var(--altin);border-radius:9px;margin:4px 0 10px;transition:width 1s linear}
+.salon{width:100%;border-radius:14px;margin-bottom:10px}input{width:100%;font:inherit;padding:14px;border-radius:14px;border:2px solid var(--altin);background:#fff;color:#000;margin-bottom:10px}.sahne canvas{width:112px;height:154px}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<script>
+const KEY='avukat-kariyeri';
+// Her soruda ilk seçenek doğrudur.
+const DERSLER=[['Davalara kim karar verir?','Hâkim','Mübaşir','Gazeteci'],['Boşanma davasına hangi mahkeme bakar?','Aile mahkemesi','Trafik mahkemesi','İş mahkemesi'],['Suçu kanıtlanmayan kişi nasıl sayılır?','Suçsuz','Suçlu','Yarı suçlu']];
+const DAVALAR=[
+['Selin Hanım','Boşanma',20000,'Eşimle anlaşamıyoruz, ayrılmak istiyorum.',['Ne istiyorsunuz?','Boşanma','Tapu','Ehliyet'],['Çocuk için önemli olan nedir?','Çocuğun iyiliği','Kimin arabası büyük','Komşunun fikri']],
+['Mert Bey','Trafik kazası',30000,'Park halindeki arabama çarptılar.',['En iyi kanıt hangisi?','Kaza tutanağı ve kamera','Bir söylenti','Rüya'],['Ne talep ediyorsunuz?','Zararın ödenmesi','Sürücünün evi','Hiçbir şey']],
+['Ayşe Teyze','Kira anlaşmazlığı',25000,'Kiramı ödedim ama ödemedi diyorlar.',['Ödemeyi ne kanıtlar?','Banka dekontu','Hava durumu','Eski bir fotoğraf'],['Kira sözleşmesi nerede?','Dosyaya sunuyoruz','Yırttık','Gerek yok']],
+['Deniz','Hırsızlık suçlaması',50000,'Ben o saatte işteydim!',['Nasıl ispatlarsınız?','İş yeri giriş kaydı','Sözüne güvenin','Bilmiyoruz'],['Başka tanık var mı?','İş arkadaşı','Kedisi','Falcı']],
+['Emre Usta','İşten çıkarma',45000,'Sebepsiz yere işten atıldım.',['Ne istiyorsunuz?','Tazminat veya işe dönüş','Patronun arabası','Özür şarkısı'],['Çalıştığını ne gösterir?','Sigorta kayıtları','İş kıyafeti rengi','Söylenti']],
+['Zeynep','İnternet dolandırıcılığı',80000,'Para gönderdim, ürün gelmedi.',['Kanıtınız nedir?','Mesajlar ve dekont','Tahmin','Hiçbir şey'],['Ne talep ediyorsunuz?','Paranın iadesi','Sitenin adı değişsin','Bir şey istemiyoruz']],
+['Arda Bey','Şirket davası',150000,'Ortağım kasadan para almış.',['Ne incelenmeli?','Hesap kayıtları','Ofisin boyası','Burç yorumu'],['Kim incelemeli?','Mali bilirkişi','Mübaşir','Taksici']],
+['Kara Baron','Büyük suç davası',800000,'Beni bu işten sen kurtarırsın avukat.',['Delil yoksa ne olmalı?','Beraat','Yine de ceza','Dava sonsuza dek sürsün'],['Gizli tanık tek başına yeter mi?','Hayır, başka delil gerekir','Evet, her zaman','Parası varsa']]];
+const SON=['Son sözünüz?','Delillere göre adil karar istiyoruz','Canınız ne isterse','Ben bilmiyorum'];
+const DUKKAN=[['takim','Takım elbise',25000],['luks','Lüks lacivert takım',200000],['gozluk','Gözlük',8000],['saat','Altın saat',60000],['araba','Araba',350000],['daire','Daire (günlük 5.000 ₺ kira)',2000000]];
+const BORSA=[['altin','Altın',3000,.01],['hisse','Piksel Holding',500,.03],['kripto','PikselCoin',200,.08]];
+const HOBI=['Satranç','Futbol','Müzik','Kitap'];
+const yeni=()=>({para:20000,itibar:0,gun:1,ders:0,sahip:[],giy:[],adet:{},maliyet:{},fiyat:{altin:3000,hisse:500,kripto:200},ad:'',kadin:false,enerji:100,tok:100,yemek:3,hobi:'Satranç',teklif:null,mesaj:[['Annem','Kolay gelsin, yemeğini ye!']]});
+let o,kayit=null,zaman;
+try{const k=JSON.parse(localStorage.getItem(KEY));if(k)kayit=Object.assign(yeni(),k)}catch(e){}
+const sakla=()=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+const m=document.getElementById('m'),tl=n=>Math.round(n).toLocaleString('tr-TR')+' ₺';
+const var_=i=>o.sahip.includes(i),takili=i=>o.giy.includes(i);
+const el=(t,y='',s='',f)=>{const e=document.createElement(t);e.textContent=y;e.className=s;if(f)e.onclick=f;return e};
+const ekle=(...a)=>m.append(...a),kart=t=>ekle(el('div',t,'kart')),balon=t=>ekle(el('div',t,'kart balon'));
+const dugme=(y,f,s,k)=>{const b=el('button',y,s,f);b.disabled=!!k;ekle(b);return b};
+const temizle=()=>{clearInterval(zaman);m.textContent='';scrollTo(0,0)};
+const karistir=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const sinirla=n=>Math.max(0,Math.min(100,n));
+function tuval(w,h){const c=el('canvas');c.width=w;c.height=h;const g=c.getContext('2d');return [c,(x,y,a,b,k)=>{g.fillStyle=k;g.fillRect(x,y,a,b)}]}
+// Gölgeli 32x44 karakter
+function ciz(r,x,y,p){
+  const R=(a,b,c,d,k)=>r(x+a,y+b,c,d,k),ten=p.ten||'#eab58c',sac=p.sac||'#3b261a',u=p.ust||'#dfe6ea',alt=p.alt||'#3d4a63',G='rgba(0,0,0,.22)',I='rgba(255,255,255,.22)';
+  if(p.uzun)R(8,4,16,18,sac);
+  R(10,2,12,4,sac);R(9,4,14,5,sac);R(10,7,12,11,ten);R(9,11,1,3,ten);R(22,11,1,3,ten);R(19,7,3,11,G);R(12,3,6,1,I);
+  R(12,10,3,1,sac);R(17,10,3,1,sac);R(12,11,3,2,'#fff');R(17,11,3,2,'#fff');R(13,11,1,2,'#24313a');R(18,11,1,2,'#24313a');
+  R(15,13,2,2,G);R(13,16,6,1,'#9c4f48');R(13,18,6,3,ten);R(13,18,6,1,G);
+  if(p.sakal){R(10,15,2,3,sac);R(20,15,2,3,sac);R(12,17,8,2,sac)}
+  if(p.gozluk){R(11,10,5,1,'#111');R(16,11,1,1,'#111');R(17,10,5,1,'#111');R(11,13,5,1,'#111');R(17,13,5,1,'#111')}
+  R(8,21,16,14,u);R(5,22,3,13,u);R(24,22,3,13,u);R(20,21,4,14,G);R(9,21,2,13,I);R(8,23,1,12,G);R(23,23,1,12,G);
+  R(5,35,3,3,ten);R(24,35,3,3,ten);
+  if(p.yaka){R(12,21,8,7,'#fff');R(15,22,2,11,p.yaka);R(11,21,2,9,G);R(19,21,2,9,G)}
+  if(p.saat)R(24,33,3,2,'#ffd23f');
+  R(10,35,5,7,alt);R(17,35,5,7,alt);R(20,35,2,7,G);R(9,42,6,2,'#0d0d0f');R(17,42,6,2,'#0d0d0f');
+}
+function ben(){
+  const p={uzun:o.kadin,gozluk:takili('gozluk'),saat:takili('saat')};
+  if(takili('takim'))Object.assign(p,{ust:'#4b515b',alt:'#343941',yaka:'#b3262e'});
+  if(takili('luks'))Object.assign(p,{ust:'#20409a',alt:'#162e6e',yaka:'#f0c46c'});
+  return p;
+}
+const KISI=[{uzun:1,sac:'#8a4b22',ust:'#8e5bb5'},{ust:'#2e7d9a',sac:'#1a1a1a'},{uzun:1,sac:'#c9c9c9',ust:'#8b6f4e',gozluk:1},{ust:'#d9822b',sac:'#111'},{ust:'#53624a',sakal:1},{uzun:1,sac:'#151515',ust:'#c04a62'},{ust:'#5b5148',yaka:'#2f7d5c',sakal:1},{ust:'#101014',alt:'#101014',sac:'#111',yaka:'#f0c46c',sakal:1,ten:'#c68d66'}];
+const CUBBE={ust:'#17171d',alt:'#17171d',yaka:'#a8222c'};
+function salon(i){
+  const [c,r]=tuval(160,130);c.className='salon';
+  r(0,0,160,130,'#6f4a32');for(let x=0;x<160;x+=20)r(x,0,2,70,'#5a3a27');
+  r(0,70,160,60,'#a57b55');for(let y=78;y<130;y+=10)r(0,y,160,1,'#8c6543');
+  r(66,4,28,18,'#c8a24a');r(68,6,24,14,'#e9d9a0');r(79,8,2,10,'#6a4b12');r(72,9,16,2,'#6a4b12');
+  r(8,8,24,22,'#9fd0ea');r(19,8,2,22,'#fff');r(128,8,24,22,'#9fd0ea');r(139,8,2,22,'#fff');
+  ciz(r,64,20,Object.assign({sac:'#d5d8da',gozluk:1},CUBBE));ciz(r,26,32,{uzun:1,ust:'#4d6b57'});ciz(r,104,30,Object.assign({sakal:1},CUBBE));
+  r(52,52,56,28,'#4a2d1c');r(52,52,56,3,'#c28b55');r(22,64,34,16,'#543522');r(32,61,12,3,'#ddd');r(100,64,38,16,'#543522');
+  ciz(r,20,84,ben());ciz(r,108,84,KISI[i]);ciz(r,66,82,{ust:'#27384f',sac:'#555'});
+  r(77,54,6,3,'#e8b04a');return c;
+}
+function portre(ad,p){const s=el('div','','kart sahne'),d=el('div'),[c,r]=tuval(32,44);ciz(r,0,0,p);d.append(c,el('div',ad));s.append(d);ekle(s)}
+function ust(sekme){
+  temizle();const u=el('div','','ust');
+  [['Kasa',tl(o.para)],['Enerji',o.enerji],['Tokluk',o.tok],['Gün',o.gun]].forEach(([a,d])=>{const c=el('div');c.append(el('small',a),String(d));u.append(c)});ekle(u);
+  const n=el('nav');[['🏢','Ofis',ofis],['⚖️','Davalar',davalar],['🏠','Ev',ev],['📱','Telefon',telefon],['📈','Borsa',borsa],['🛍️','Mağaza',magaza]].forEach(([i,y,f])=>n.append(el('button',i+'\n'+y,y===sekme?'sec':'',f)));ekle(n);
+}
+function menu(){
+  temizle();ekle(el('h1','Avukat Kariyeri'));
+  if(kayit&&kayit.ad)dugme('Devam et ('+kayit.ad+')',()=>{o=kayit;ofis()},'ana');
+  const g=el('input');g.placeholder='Karakterinin adı';g.maxLength=16;g.value=kayit&&!kayit.ad?'':'';ekle(g);
+  [['Yeni erkek avukat',false],['Yeni kadın avukat',true]].forEach(([y,k])=>dugme(y,function(){
+    if(!g.value.trim())return g.focus();
+    if(kayit&&this.dataset.onay!=='1'){this.dataset.onay='1';this.textContent='Eski kayıt silinecek. Tekrar dokun.';return}
+    o=kayit=yeni();o.ad=g.value.trim();o.kadin=k;sakla();ofis()}));
+}
+function ofis(){
+  if(!o.ad)o.ad='Avukat';ust('Ofis');portre('Av. '+o.ad,ben());kart(`Hobin: ${o.hobi}. İtibar: ${o.itibar}${var_('araba')?' · 🚗':''}${var_('daire')?' · 🏠':''}`);
+  if(o.ders<3){dugme(`Fakülte sınavı (${o.ders}/3)`,sinav,'ana')}else dugme('Dava seç',davalar,'ana');
+  dugme('İşten çık, eve git',ev);dugme('Ana menü',menu);
+}
+function secenek(s,bitti){balon(s[0]);karistir(s.slice(1)).forEach(c=>dugme(c,()=>bitti(c===s[1])))}
+function sinav(){
+  ust('Ofis');portre('Hoca',{sac:'#999',ust:'#2f6b52',gozluk:1,sakal:1});
+  secenek(DERSLER[o.ders],d=>{if(d)o.ders++;sakla();sonuc(d?'Doğru!':'Yanlış, tekrar dene',o.ders<3?'Sınava devam.':'Mezun oldun! Davanı seç.',o.ders<3?sinav:davalar)});
+}
+function sonuc(b,t,f){temizle();portre(o.ad,ben());const k=el('div','','kart');k.append(el('h2',b),el('p',t));ekle(k);dugme('Devam',f,'ana')}
+function davalar(){
+  ust('Davalar');if(o.ders<3)return dugme('Önce fakülteyi bitir',sinav,'ana');
+  DAVALAR.forEach((d,i)=>dugme(`${d[0]} davası · ${d[1]} · ${tl(d[2])}`,()=>{
+    temizle();portre(d[0],KISI[i]);balon('“'+d[3]+'”');
+    dugme('Duruşmaya gir',()=>{if(o.enerji<20||o.tok<10)return sonuc('Çok yorgun veya açsın','Eve gidip yemek ye ve uyu.',ev);durusma(i,0,0)},'ana');dugme('Başka dava seç',davalar);
+  }));
+}
+const SOZ=[['Mübaşir','Duruşma başlıyor, ayağa kalkın!'],['Savcı','İddia makamı olarak açıklama bekliyoruz.'],['Kâtip','Sözleriniz tutanağa geçiyor.']];
+function durusma(i,n,puan){
+  temizle();const d=DAVALAR[i],s=[d[4],d[5],SON][n];ekle(salon(i));kart(`${SOZ[n][0]}: “${SOZ[n][1]}”`);
+  secenek(['Hâkim: '+s[0],...s.slice(1)],dogru=>{
+    puan+=dogru;if(n<2)return durusma(i,n+1,puan);
+    const w=puan>=2,u=d[2]*(w?1:.25)*(o.teklif===i?1.5:1);
+    o.para+=u;o.itibar+=w?5:0;o.enerji=sinirla(o.enerji-25);o.tok=sinirla(o.tok-20);if(o.teklif===i)o.teklif=null;
+    o.mesaj.unshift([d[0],w?'Çok teşekkür ederim avukatım!':'Olsun, yine de uğraştınız.']);o.mesaj.length=Math.min(o.mesaj.length,5);sakla();
+    sonuc(w?'Davayı kazandın':'Davayı kaybettin',`Hâkim kararını açıkladı. ${puan}/3 doğru, kazancın ${tl(u)}.`,ofis);
+  });
+}
+function ev(){
+  ust('Ev');const [c,r]=tuval(160,90);c.className='salon';
+  r(0,0,160,60,'#58708c');r(0,60,160,30,'#8d6a4c');r(8,44,52,26,'#6b3f2a');r(10,42,48,18,'#4a78c2');r(12,38,16,8,'#fff');r(70,30,40,24,'#111');r(73,33,34,18,'#6fd3e8');r(84,54,12,12,'#3a2a20');r(128,18,24,52,'#e7eef2');r(128,38,24,2,'#9aa8b0');r(147,24,2,10,'#666');ciz(r,100,44,ben());ekle(c);
+  kart(`Buzdolabında ${o.yemek} porsiyon yemek var.`);
+  dugme('Buzdolabını doldur (5 porsiyon, 1.000 ₺)',()=>{o.para-=1000;o.yemek+=5;sakla();ev()},'',o.para<1000);
+  dugme('Yemek ye',()=>{o.yemek--;o.tok=sinirla(o.tok+40);sakla();ev()},'',!o.yemek);
+  dugme('Televizyon izle',()=>{o.enerji=sinirla(o.enerji+10);sakla();sonuc('Televizyon',karistir(['Haberlerde senin davan konuşuluyor!','Güzel bir dizi izledin.','Maç çok heyecanlıydı.'])[0],ev)});
+  dugme('Hobi: '+o.hobi+' yap',()=>{o.enerji=sinirla(o.enerji+15);sakla();sonuc(o.hobi,'Keyfin yerine geldi.',ev)});
+  dugme('Hobini değiştir',()=>{o.hobi=HOBI[(HOBI.indexOf(o.hobi)+1)%4];sakla();ev()});
+  dugme('Yat ve uyu',()=>{
+    o.gun++;o.enerji=100;o.tok=sinirla(o.tok-15);if(var_('daire'))o.para+=5000;
+    o.teklif=Math.floor(Math.random()*8);o.mesaj.unshift(['İş teklifi',DAVALAR[o.teklif][0]+' davasını alırsan %50 fazla ödeme!']);o.mesaj.length=Math.min(o.mesaj.length,5);
+    sakla();sonuc('Günaydın!','Telefonuna yeni bir iş teklifi geldi.',telefon)},'ana');
+}
+function telefon(){
+  ust('Telefon');
+  o.mesaj.forEach(([k,t])=>kart(k+': '+t));
+  if(o.teklif!==null)dugme('Teklifi kabul et',davalar,'ana');
+  ['Selam, nasılsın?','Akşam buluşalım mı?'].forEach(t=>dugme('Arkadaşına yaz: '+t,()=>{o.mesaj.unshift(['Can',karistir(['İyiyim, sen nasılsın?','Olur, görüşürüz!','Bugün davan nasıldı?'])[0]]);o.mesaj.length=Math.min(o.mesaj.length,5);sakla();telefon()}));
+  dugme('İnternette haberlere bak',()=>sonuc('Haberler',o.itibar>20?`“Av. ${o.ad} şehrin yeni yıldızı”`:'“Adliyede yoğun gün”',telefon));
+  dugme('Mobil oyun: kutuyu bul',()=>oyun());
+}
+function oyun(){
+  temizle();balon('Ödül hangi kutuda?');const k=Math.floor(Math.random()*3);
+  [0,1,2].forEach(i=>dugme('📦 Kutu '+(i+1),()=>{if(i===k){o.para+=500;sakla()}sonuc(i===k?'Buldun! +500 ₺':'Boş çıktı','Tekrar oynayabilirsin.',telefon)}));
+}
+function borsa(){
+  ust('Borsa');kart('Fiyatlar canlı. Ucuzken al, yükselince sat.');
+  const satirlar=BORSA.map(([i,ad,taban,v])=>{
+    const k=el('div','','kart'),f=el('h2'),d=el('div','','soluk'),s=el('div','','sira');
+    const islem=t=>{if(o.para<t)return;o.para-=t;o.adet[i]=(o.adet[i]||0)+t/o.fiyat[i];o.maliyet[i]=(o.maliyet[i]||0)+t;sakla();borsa()};
+    [1000,10000,100000].forEach(t=>s.append(el('button',`Al ${t/1000} bin`,'',()=>islem(t))));
+    s.append(el('button','Sat','',()=>{o.para+=(o.adet[i]||0)*o.fiyat[i];o.adet[i]=o.maliyet[i]=0;sakla();borsa()}));
+    k.append(f,d,s);ekle(k);
+    return fark=>{const a=o.adet[i]||0;f.textContent=`${ad}: ${tl(o.fiyat[i])} ${fark>0?'▲':fark<0?'▼':''}`;d.textContent=a?`Sende ${tl(a*o.fiyat[i])}, kâr/zarar ${tl(a*o.fiyat[i]-o.maliyet[i])}`:'Sende yok'};
+  });
+  satirlar.forEach(g=>g(0));
+  // Hafif yükseliş eğilimi: sabreden kazanabilir
+  zaman=setInterval(()=>{BORSA.forEach(([i,,taban,v],n)=>{const e=o.fiyat[i];o.fiyat[i]=Math.max(taban*.5,Math.round(e*(1+(Math.random()-.47)*v+(taban-e)/taban*.01)));satirlar[n](o.fiyat[i]-e)});sakla()},1500);
+}
+function magaza(){
+  ust('Mağaza');portre(o.ad,ben());
+  DUKKAN.forEach(([i,ad,f])=>{const g=!['araba','daire'].includes(i);
+    dugme(`${ad} · ${var_(i)?(g?(takili(i)?'çıkar':'giy'):'sende var'):tl(f)}`,()=>{
+      const yeniMi=!var_(i);if(yeniMi){o.para-=f;o.sahip.push(i)}
+      if(g){if(takili(i)&&!yeniMi)o.giy=o.giy.filter(x=>x!==i);else{if(i==='takim'||i==='luks')o.giy=o.giy.filter(x=>x!=='takim'&&x!=='luks');o.giy.push(i)}}
+      sakla();magaza()},'',var_(i)?!g:o.para<f)});
+}
+// --- Animasyon: nefes, göz kırpma, konuşma ---
+let t=0;const canlilar=[];
+setInterval(()=>{t++;for(let i=canlilar.length;i--;){const [c,f]=canlilar[i];c.isConnected?f():canlilar.splice(i,1)}},120);
+function canli(c,f){f();canlilar.push([c,f])}
+function oyna(r,x,y,p,konusuyor,s){
+  const n=Math.floor((t+(s||0))/5)%2,ten=p.ten||'#eab58c';ciz(r,x,y+n,p);
+  if((t+(s||0)*3)%20<2){r(x+12,y+n+11,3,2,ten);r(x+17,y+n+11,3,2,ten);r(x+12,y+n+12,3,1,'#333');r(x+17,y+n+12,3,1,'#333')}
+  if(konusuyor&&t%2)r(x+13,y+n+16,6,2,'#4a1714');
+}
+function portre(ad,p){const s=el('div','','kart sahne'),d=el('div'),[c,r]=tuval(32,45);d.append(c,el('div',ad));s.append(d);ekle(s);canli(c,()=>{r(0,0,32,45,'#2c5066');oyna(r,0,0,p,1)})}
+function salon(i,hakimKonusuyor){
+  const [c,r]=tuval(160,130);c.className='salon';
+  canli(c,()=>{
+    r(0,0,160,130,'#6f4a32');for(let x=0;x<160;x+=20)r(x,0,2,70,'#5a3a27');r(0,70,160,60,'#a57b55');for(let y=78;y<130;y+=10)r(0,y,160,1,'#8c6543');
+    r(66,4,28,18,'#c8a24a');r(68,6,24,14,'#e9d9a0');r(79,8,2,10,'#6a4b12');r(72,9,16,2,'#6a4b12');r(8,8,24,22,'#9fd0ea');r(128,8,24,22,'#9fd0ea');
+    oyna(r,64,20,Object.assign({sac:'#d5d8da',gozluk:1},CUBBE),hakimKonusuyor,1);oyna(r,26,32,{uzun:1,ust:'#4d6b57'},0,4);oyna(r,104,30,Object.assign({sakal:1},CUBBE),0,7);
+    r(52,52,56,28,'#4a2d1c');r(52,52,56,3,'#c28b55');r(22,64,34,16,'#543522');r(100,64,38,16,'#543522');
+    const v=hakimKonusuyor&&t%6<3?3:0;r(96,49+v,8,4,'#e8b04a');
+    oyna(r,20,84,ben(),!hakimKonusuyor,2);oyna(r,108,84,KISI[i],0,9);oyna(r,66,82,{ust:'#27384f',sac:'#555'},0,12);
+  });return c;
+}
+function soyle(y){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(y);u.lang='tr-TR';u.pitch=.7;speechSynthesis.speak(u)}catch(e){}}
+
+// --- Seviye, tehdit, kanıt ---
+const SEV=[1,1,1,2,2,3,4,5];
+const KANIT=[['Tanık ifadesi','Eski bir bilet','Yemek tarifi'],['Kaza tutanağı','Market fişi','Aile fotoğrafı'],['Banka dekontu','Sinema bileti','Şiir defteri'],['İş yeri giriş kaydı','Alışveriş listesi','Oyuncak'],['Sigorta kayıtları','Maç bileti','Takvim yaprağı'],['Mesajlar ve dekont','Boş zarf','Harita'],['Hesap kayıtları','Kartvizit','Dergi'],['Bilirkişi raporu','Bir söylenti','Gazete bulmacası']];
+const seviye=()=>Math.min(5,1+Math.floor((o.xp||0)/200));
+function davalar(){
+  ust('Davalar');if(o.ders<3)return dugme('Önce fakülteyi bitir',sinav,'ana');
+  kart(`Seviye ${seviye()} · deneyim ${o.xp||0}. Her 200 deneyimde seviye atlarsın.`);
+  DAVALAR.forEach((d,i)=>dugme((seviye()<SEV[i]?`🔒 Seviye ${SEV[i]}: `:'')+`${d[0]} · ${d[1]} · ${tl(d[2])}`,()=>{
+    temizle();portre(d[0],KISI[i]);balon('“'+d[3]+'”');
+    dugme('Davayı al',()=>{if(o.enerji<20||o.tok<10)return sonuc('Çok yorgun veya açsın','Eve gidip yemek ye ve uyu.',ev);SEV[i]>2?tehdit(i):durusma(i,0,0)},'ana');dugme('Başka dava seç',davalar);
+  },'',seviye()<SEV[i]));
+}
+function tehdit(i){
+  temizle();portre(SEV[i]>3?'Baronun adamı':'Maskeli hırsız',{ust:'#111',alt:'#111',sac:'#000',sakal:1,gozluk:1,ten:'#c68d66'});
+  balon(SEV[i]>3?'“Bu davayı kaybedersen baron çok üzülür avukat…”':'“Fazla kurcalama. Seni izliyoruz.”');
+  dugme('Polise bildir ve devam et',()=>{o.itibar+=3;durusma(i,0,0)},'ana');
+  dugme('Aldırma ve devam et (enerji −15)',()=>{o.enerji=sinirla(o.enerji-15);durusma(i,0,0)});dugme('Davayı bırak',davalar);
+}
+function durusma(i,n,puan){
+  temizle();const d=DAVALAR[i],s=n<3?[d[4],d[5],SON][n]:['Kanıtınızı sunun!',...KANIT[i]];ekle(salon(i,1));soyle(s[0]);
+  secenek(['Hâkim: '+s[0],...s.slice(1)],dogru=>{
+    puan+=dogru;const c=n===3?(dogru?'Kanıt kabul edildi ve dosyaya eklendi.':'Bu kanıtın davayla ilgisi yok!'):(dogru?'Anlaşıldı avukat bey. Devam edin.':'Bu açıklama yeterli değil.');
+    temizle();ekle(salon(i,1));balon('Hâkim: '+c.replace('avukat bey','avukat '+o.ad));soyle(c.replace('avukat bey','avukat'));
+    dugme('Devam',()=>n<3?durusma(i,n+1,puan):karar(i,puan),'ana');
+  });
+}
+function karar(i,puan){
+  const d=DAVALAR[i],w=puan>=3,u=d[2]*(w?1:.25)*(o.teklif===i?1.5:1);
+  o.para+=u;o.xp=(o.xp||0)+(w?100:30);o.itibar+=w?5:0;o.enerji=sinirla(o.enerji-25);o.tok=sinirla(o.tok-20);if(o.teklif===i)o.teklif=null;sakla();
+  sonuc(w?'Davayı kazandın':'Davayı kaybettin',`${puan} puan (kazanmak için 3 yeterli). Kazancın ${tl(u)}. Seviyen: ${seviye()}.`,davalar);
+}
+
+// --- Telefon ---
+const SOHBET={
+  Annem:[['Yemek yedin mi?',['Evet anne, yedim','Aferin benim evladıma.'],['Henüz değil','Hemen bir şeyler ye!'],['Davadayım, sonra ararım','Tamam, başarılar.']],['Bu hafta bize gelecek misin?',['Tabii gelirim','Sevdiğin yemeği yapacağım.'],['İşim çok yoğun','Kendini yorma.'],['Sen bana gel','Olur, börek getiririm.']]],
+  Can:[['Akşam halı saha var, geliyor musun?',['Gelirim!','Süper, kaleye sen geç.'],['Yorgunum','Haftaya kaçamazsın.'],['Skor ne olacak?','Kesin biz kazanırız.']],['Ünlü avukat olmuşsun diyorlar',['Daha yolun başındayım','Mütevazı seni.'],['Elbette!','İmza alayım o zaman.'],['Kim diyor?','Bütün mahalle!']]],
+  'Selin Hanım':[['Davam hakkında bilginiz var mı?',['Dosyanızı inceliyorum','İçim rahatladı.'],['Ofise buyurun','Yarın uğrarım.'],['Merak etmeyin','Size güveniyorum.']]]};
+function tel(baslik){
+  ust('Telefon');const k=el('div');k.style.cssText='background:#05080b;border:8px solid #000;border-radius:38px;padding:10px;min-height:460px;box-shadow:0 0 0 2px #667';
+  const bar=el('div','09:41  ▂▄▆  🔋'+o.enerji+'%','soluk');bar.style.textAlign='center';k.append(bar,el('h2',baslik));
+  if(baslik!=='Ana ekran')k.append(el('button','‹ Geri','',telefon));ekle(k);return k;
+}
+function telefon(){
+  const k=tel('Ana ekran'),g=el('div');g.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:10px';
+  [['💬\nMesajlar',mesajlar],['📸\nSosyal',sosyal],['💼\nİşler',isler],['🏷️\nİlanlar',ilanlar],['📰\nHaber',haber],['🎮\nOyun',oyun]].forEach(([y,f])=>{const b=el('button',y,'',f);b.style.cssText='white-space:pre-line;text-align:center;min-height:84px';g.append(b)});k.append(g);
+}
+function mesajlar(){const k=tel('Mesajlar');Object.keys(SOHBET).forEach(a=>k.append(el('button','👤 '+a,'',()=>sohbet(a))))}
+function sohbet(a){
+  o.sohbet=o.sohbet||{};o.adim=o.adim||{};const g=o.sohbet[a]||(o.sohbet[a]=[]),n=o.adim[a]||0,s=SOHBET[a][n%SOHBET[a].length],k=tel(a);
+  const yaz=(y,benim)=>{const b=el('div',y,'kart');b.style.cssText=benim?'margin-left:20%;background:#1f6b4f':'margin-right:20%';k.append(b)};
+  g.slice(-6).forEach(x=>yaz(...x));yaz(s[0]);
+  s.slice(1).forEach(([c,y])=>k.append(el('button',c,'',()=>{g.push([s[0]],[c,1],[y]);g.splice(0,g.length-6);o.adim[a]=n+1;sakla();sohbet(a)})));
+}
+function sosyal(){
+  const k=tel('Sosyal medya');o.takipci=o.takipci||12;k.append(el('div',`@${o.ad} · ${o.takipci} takipçi`,'kart'),el('div','Can: Adliye önünde çay keyfi ☕ ❤️ 24','kart'));
+  ['Bir davam daha bitti!','Ofisten selamlar',o.hobi+' zamanı'].forEach(y=>k.append(el('button','Paylaş: '+y,'',()=>{const n=5+Math.floor(Math.random()*20)+o.itibar;o.takipci+=n;sakla();sosyal();kart(`“${y}” paylaşıldı. +${n} takipçi ❤️`)})));
+}
+function isler(){const k=tel('İş teklifleri');k.append(el('div',o.teklif!==null&&SEV[o.teklif]<=seviye()?DAVALAR[o.teklif][0]+' davası: %50 fazla ödeme':'Yeni teklif için uyu. Seviyen: '+seviye(),'kart'),el('button','Davalara git','ana',davalar))}
+function haber(){tel('Haberler').append(el('div',o.itibar>20?`Av. ${o.ad} şehrin yeni yıldızı!`:'Adliyede yoğun gün.','kart'))}
+
+// --- Sarı ilanlar ve pazarlık ---
+DUKKAN.splice(4);
+const ILAN=[['daire','🏠 2+1 daire (günlük 5.000 ₺ kira)',2000000],['villa','🏡 Bahçeli villa',6000000],['eski','🚙 Temiz ikinci el araba',350000],['spor','🏎️ Spor araba',1800000]];
+function ilanlar(){const k=tel('Sarı ilanlar');ILAN.forEach(([i,a,f])=>{const b=el('button',`${a}\n${var_(i)?'Senin':tl(f)}`,'',()=>pazarlik(i,a,f,f*(.78+Math.random()*.15)));b.style.whiteSpace='pre-line';b.disabled=var_(i);k.append(b)})}
+function pazarlik(i,a,f,enaz,cevap){
+  const k=tel('Pazarlık');k.append(el('div',a+' · '+tl(f),'kart'),el('div','Satıcı: '+(cevap||'“Buyurun, teklifiniz nedir?”'),'kart balon'));
+  [.7,.8,.9,1].forEach(y=>{const p=Math.round(f*y),b=el('button','Teklif: '+tl(p),'',()=>{
+    if(p<enaz)return pazarlik(i,a,f,enaz,`“O fiyata olmaz. ${tl(Math.ceil(enaz*1.03/500)*500)} civarı düşünebilirim.”`);
+    o.para-=p;o.sahip.push(i);o.itibar+=10;sakla();sonuc('Hayırlı olsun!',`${a} artık senin: ${tl(p)}.`,ilanlar)});b.disabled=o.para<p;k.append(b)});
+}
+
+// --- Yükleme ekranı ---
+function yukle(){
+  temizle();ekle(el('h1','Avukat Kariyeri'));portre('Yükleniyor…',CUBBE);const c=el('div','','sure');c.style.width='0';c.style.transition='width .3s';ekle(c);
+  let y=0;const z=setInterval(()=>{c.style.width=(y+=10)+'%';if(y>=100){clearInterval(z);menu()}},220);
+}
+// --- Daha kaliteli animasyon: dış çizgi, nefes, kırpma, el hareketi ---
+oyna=function(r,x,y,p,konusuyor,s){
+  s=s||0;const n=Math.sin((t+s*3)/5)>.3?1:0,ten=p.ten||'#eab58c',u=p.ust||'#dfe6ea';
+  r(x+7,y+43,18,2,'rgba(0,0,0,.3)');
+  [[-1,0],[1,0],[0,-1]].forEach(([a,b])=>ciz((i,j,w,h)=>r(i,j,w,h,'#10131a'),x+a,y+n+b,p));
+  ciz(r,x,y+n,p);r(x+11,y+n+14,2,1,'rgba(220,80,80,.35)');r(x+19,y+n+14,2,1,'rgba(220,80,80,.35)');
+  if((t+s*7)%31<2){r(x+12,y+n+11,3,2,ten);r(x+17,y+n+11,3,2,ten);r(x+12,y+n+12,3,1,'#333');r(x+17,y+n+12,3,1,'#333')}
+  if(konusuyor){if(t%3)r(x+14,y+n+16,4,1+t%2,'#4a1714');const k=Math.round(Math.sin(t/3)*2);r(x+26,y+n+24+k,4,7,u);r(x+27,y+n+20+k,3,4,ten);r(x+12,y+n+9,3,1,ten);r(x+17,y+n+9,3,1,ten)}
+};
+
+// --- Hâkim her seferinde farklı konuşur ---
+const SOZLER={iyi:['Anlaşıldı, devam edin.','Bu güçlü bir nokta, avukat bey.','Tutanağa geçsin, makul buldum.','Güzel. Savcılık buna ne diyecek?','Açıklamanız dosyayla uyumlu.','Peki, mahkeme bunu dikkate alacak.','Yerinde bir tespit.','Hmm... ikna edici.'],kotu:['Bu beni ikna etmedi.','Avukat bey, konuya dönün!','Bunun dosyayla ilgisi nedir?','Daha hazırlıklı gelmenizi beklerdim.','Savcılık itiraz ediyor, haklı da.','Bu söz tek başına yetmez.','Dikkatli olun, müvekkiliniz zorda.'],kanit:['Kanıtı inceledim, dosyaya eklensin.','Bu belge davanın seyrini değiştirir.','Mübaşir, belgeyi alın. Çok önemli.'],yok:['Buna kanıt mı diyorsunuz?','Mahkemeyi oyalamayın lütfen.','Bu delil reddedilmiştir.']};
+const torba={};
+function cek(a){if(!torba[a]||!torba[a].length)torba[a]=karistir(SOZLER[a]);const s=torba[a].pop();return o.kadin?s.replace('bey','hanım'):s}
+durusma=function(i,n,puan){
+  temizle();const d=DAVALAR[i],s=n<3?[d[4],d[5],SON][n]:['Kanıtınızı sunun!',...KANIT[i]];ekle(salon(i,1));soyle(s[0]);
+  secenek(['Hâkim: '+s[0],...s.slice(1)],dogru=>{
+    puan+=dogru;const c=cek(n===3?(dogru?'kanit':'yok'):(dogru?'iyi':'kotu'));
+    temizle();ekle(salon(i,1));balon('Hâkim: '+c);soyle(c);dugme('Devam',()=>n<3?durusma(i,n+1,puan):karar(i,puan),'ana');
+  });
+};
+
+// --- Davadan sonra müvekkil mesajı ---
+const eskiKarar=karar;
+karar=function(i,puan){
+  const a=DAVALAR[i][0],w=puan>=3;o.konu=o.konu||{};o.sohbet=o.sohbet||{};o.adim=o.adim||{};o.yeni=o.yeni||{};
+  o.konu[a]=w?[['Avukatım davayı kazandık, çok mutluyum!',['Hak ettiniz','Sizin sayenizde.'],['Geçmiş olsun','Sağ olun, rahatladım.'],['Ben işimi yaptım','Hem de çok iyi yaptınız.']],['Sizi çevreme önerebilir miyim?',['Elbette','Harika, numaranızı veriyorum.'],['Çok sevinirim','Yarın arayacaklar. Hoşça kalın!'],['Yoğunum ama olur','Anladım, iyi çalışmalar.']]]:[['Davayı kaybettik, şimdi ne olacak?',['İtiraz edebiliriz','Tamam, size güveniyorum.'],['Üzgünüm','Elinizden geleni yaptınız.'],['Ofise gelin, konuşalım','Yarın uğrarım, hoşça kalın.']]];
+  o.sohbet[a]=[];o.adim[a]=0;o.yeni[a]=1;eskiKarar(i,puan);kart('💬 '+a+' sana mesaj gönderdi.');
+};
+
+// --- Telefon arayüzü ---
+const stil=el('style');stil.textContent='.tel{background:#0d141b;border:7px solid #000;border-radius:34px;box-shadow:0 0 0 2px #778,0 12px 30px #000;padding:10px;min-height:470px;animation:ac .25s}@keyframes ac{from{opacity:0;transform:translateY(14px)}}.tel .bas{display:flex;gap:10px;align-items:center;border-bottom:1px solid #2a3a46;padding-bottom:8px;margin-bottom:10px}.tel .bas button{width:44px;min-height:40px;margin:0;padding:0;text-align:center}.bl{width:fit-content;max-width:80%;padding:8px 12px;border-radius:16px 16px 16px 3px;background:#283845;margin-bottom:8px;animation:ac .3s}.bl.ben{margin-left:auto;background:#0a7c5c;border-radius:16px 16px 3px 16px}.bl small{display:block;opacity:.65;font-size:11px}.tel canvas{width:100%;border-radius:12px;margin-bottom:8px}.tel .cv{min-height:44px;border-radius:22px;border-color:#2fbf8f;margin-bottom:6px}';document.head.append(stil);
+tel=function(baslik){
+  ust('Telefon');const k=el('div','','tel'),b=el('div','','bas');
+  if(baslik!=='Ana ekran')b.append(el('button','‹','',baslik.startsWith('👤')?mesajlar:telefon));
+  b.append(el('h2',baslik));k.append(b);ekle(k);return k;
+};
+const dizi=a=>(o.konu&&o.konu[a])||SOHBET[a]||[];
+mesajlar=function(){
+  const k=tel('Mesajlar');
+  [...new Set([...Object.keys(o.konu||{}),...Object.keys(SOHBET)])].forEach(a=>{const bitti=(o.adim&&o.adim[a]||0)>=dizi(a).length;k.append(el('button',`👤 ${a}${o.yeni&&o.yeni[a]?' 🔴':''}\n${bitti?'Sohbet bitti':dizi(a)[o.adim&&o.adim[a]||0][0].slice(0,32)}`,'',()=>sohbet(a)));k.lastChild.style.whiteSpace='pre-line'});
+};
+sohbet=function(a){
+  o.sohbet=o.sohbet||{};o.adim=o.adim||{};if(o.yeni)delete o.yeni[a];
+  const g=o.sohbet[a]||(o.sohbet[a]=[]),n=o.adim[a]||0,s=dizi(a)[n],k=tel('👤 '+a);
+  const yaz=(y,benim)=>{const b=el('div','','bl'+(benim?' ben':''));b.append(el('small',benim?'Sen':a),el('span',y));k.append(b)};
+  g.forEach(x=>yaz(...x));
+  if(!s){k.append(el('div','— Sohbet sona erdi —','soluk'));return}
+  yaz(s[0]);k.append(el('div','Cevabını seç:','soluk'));
+  s.slice(1).forEach(([c,y])=>k.append(el('button',c,'cv',()=>{g.push([s[0]],[c,1],[y]);o.adim[a]=n+1;sakla();sohbet(a)})));
+};
+
+// --- Sosyal medya ---
+const KITLE=[['Hukukçular',['Av. Ece','Stajyer Burak','Hâkim emeklisi Nur'],['Meslektaşım, başarılar!','Hangi adliye bu?','Tecrübeni paylaşır mısın?']],['Mahalle',['Bakkal Ali','Fatma Teyze','Berber Cem'],['Bizim mahallenin gururu!','Maaşallah evladım','Bir çaya bekleriz']],['Gençler',['elif.k','mertcan07','zeyno'],['Çok havalı 🔥','Ben de hukuk istiyorum','Bu kare efsane']],['Basın',['Muhabir Seda','Şehir Haber','Foto Kaan'],['Röportaj verir misiniz?','Gündemdeki dava mı?','Haberimize konuk olun']]];
+function foto(p){
+  const [c,r]=tuval(96,72);r(0,0,96,72,p.gok);r(0,52,96,20,p.yer);
+  if(p.tip===0){r(10,14,76,6,'#e8e2d0');for(let x=14;x<84;x+=14)r(x,20,6,32,'#d8d0bc')}
+  else if(p.tip===1){r(8,10,30,26,'#6b4630');for(let y=13;y<34;y+=8)for(let x=11;x<36;x+=4)r(x,y,3,6,['#c0504d','#4f81bd','#9bbb59'][(x+y)%3]);r(62,40,30,4,'#4a2d1c')}
+  else if(p.tip===2){r(66,40,14,14,'#fff');r(80,43,4,7,'#fff');r(69,32,2,6,'#ddd');r(74,29,2,8,'#ddd')}
+  else{r(68,48,10,10,'#fff');r(71,51,4,4,'#222');r(8,8,12,12,'#ffd23f')}
+  oyna(r,32,24,ben(),0,p.tip);return c;
+}
+sosyal=function(){
+  o.takipci=o.takipci||12;o.post=o.post||[];if(!o.pay||o.pay.gun!==o.gun)o.pay={gun:o.gun,n:0};
+  const k=tel('Sosyal medya');k.append(el('div',`@${o.ad} · ${o.takipci} takipçi · bugün ${2-o.pay.n} paylaşım hakkın var`,'soluk'));
+  ['🏛️ Adliye karesi','📚 Ofisim','☕ Kahve molası','🎯 Hobim'].forEach((y,tip)=>{const b=el('button',y,'cv',()=>{
+    let i;do i=Math.floor(Math.random()*4);while(i===o.sonKitle);o.sonKitle=i;
+    const [ad,kisi,soz]=KITLE[i],yk=karistir(kisi).slice(0,2+Math.floor(Math.random()*2)),ys=karistir(soz),takip=1+Math.floor(Math.random()*8);
+    o.post.unshift({tip,ad,gok:karistir(['#7ec8e3','#f4a261','#b5a7e0','#2f4b7c'])[0],yer:karistir(['#8d6a4c','#6b7f5a','#777f8c'])[0],begeni:8+Math.floor(Math.random()*o.takipci),takip,yorum:yk.map((q,n)=>[q,ys[n],n===0])});
+    o.post.length=Math.min(o.post.length,3);o.takipci+=takip;o.pay.n++;sakla();sosyal()});b.disabled=o.pay.n>=2;k.append(b)});
+  o.post.forEach(p=>{const d=el('div','','kart');d.append(el('small',`@${o.ad} · ${p.ad} keşfetti`,'soluk'),foto(p),el('div',`❤️ ${p.begeni} beğeni · +${p.takip} takipçi`));p.yorum.forEach(([q,s,f])=>d.append(el('div',`${q}: ${s}${f?'  ➕ seni takip etti':''}`,'soluk')));k.append(d)});
+};
+
+// --- Resimli ilanlar ---
+function resim(i,ic){
+  const [c,r]=tuval(160,90),g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,90),ev=i==='daire'||i==='villa',renk=i==='spor'?'#d62839':'#3b6fb6';
+  gr.addColorStop(0,ic?'#e9dfce':'#5aa9e6');gr.addColorStop(1,ic?'#d3c4a8':'#cdeaf7');r(0,0,160,90,gr);
+  if(ev&&!ic){r(0,72,160,18,'#5f9e52');const v=i==='villa',x=v?30:48,w=v?100:64,y=v?30:10;r(x,y,w,72-y,v?'#f3ead8':'#d9a066');if(v)for(let n=0;n<16;n++)r(x-6+n*3,y-n,w+12-n*6,1,'#a8432f');else r(x-3,y-4,w+6,5,'#7a4a32');
+    for(let a=x+8;a<x+w-12;a+=20)for(let b=y+6;b<56;b+=17){r(a,b,12,11,'#fff');r(a+1,b+1,10,9,'#6fb7e8');r(a+2,b+2,3,7,'#cfeaff')}r(75,56,10,16,'#5a3a27');[12,142].forEach(a=>{r(a,58,4,16,'#6b4630');r(a-8,42,20,20,'#2f7d46');r(a-4,38,12,6,'#3c9656')})}
+  else if(ev){r(0,60,160,30,'#a97c50');for(let x=0;x<160;x+=16)r(x,60,1,30,'#8c6340');r(12,10,50,34,'#fff');r(15,13,44,28,'#7ec8f0');r(36,13,2,28,'#fff');r(30,30,12,11,'#6c8f6a');
+    r(70,44,62,22,i==='villa'?'#7d3c98':'#3d6ea5');r(70,36,62,10,'#2c5078');r(76,46,22,8,'#ffffff44');r(84,70,36,6,'#5b3a24');r(96,12,26,18,'#333');r(99,15,20,12,'#f4a261');r(146,34,3,30,'#555');r(140,24,15,11,'#ffe08a')}
+  else if(!ic){r(0,66,160,24,'#555b66');for(let x=6;x<160;x+=30)r(x,80,16,2,'#eee');const y=i==='spor'?48:40;r(46,y-6,62,22,renk);r(52,y-2,23,13,'#bfe6ff');r(79,y-2,23,13,'#bfe6ff');r(20,54,122,18,renk);r(20,56,122,3,'#ffffff55');r(136,58,8,5,'#ffe08a');r(18,58,5,5,'#ff5d5d');[38,104].forEach(x=>{r(x,62,20,16,'#111');r(x+6,66,8,8,'#cfd4da')})}
+  else{r(0,0,160,90,'#1b1f26');r(8,6,144,30,'#8fd0f5');r(0,44,160,46,'#2b303a');r(18,42,40,20,'#111');r(22,46,14,8,'#3ee0a0');r(40,46,14,8,'#ffb347');r(68,46,28,18,'#0a3d62');r(72,50,20,3,'#7ee8fa');r(22,58,32,28,'#0b0b0b');r(28,64,20,16,'#2b303a');r(20,70,36,4,'#0b0b0b');r(108,56,38,34,i==='spor'?'#a4161a':'#6b5844')}
+  return c;
+}
+const OZEL={daire:'95 m² · 2+1 · 3. kat · günlük 5.000 ₺ kira getirir',villa:'240 m² · 5+1 · bahçeli · müstakil',eski:'2018 model · 92.000 km · boyasız',spor:'2025 model · 4.000 km · 450 beygir'};
+ilanlar=function(){const k=tel('Sarı ilanlar');ILAN.forEach(([i,a,f])=>{const d=el('div','','kart'),b=el('button',var_(i)?'Senin':'İncele ve pazarlık et','cv',()=>pazarlik(i,a,f,f*(.78+Math.random()*.15)));b.disabled=var_(i);d.append(resim(i),el('div',a),el('h2',tl(f)),el('div',OZEL[i],'soluk'),b);k.append(d)})};
+const eskiPazarlik=pazarlik;
+pazarlik=function(i,a,f,enaz,cevap){
+  eskiPazarlik(i,a,f,enaz,cevap);const k=m.querySelector('.tel'),ilk=k.children[1];
+  [['Dış görünüm',0],['İç görünüm',1]].forEach(([y,ic])=>{k.insertBefore(el('div',y,'soluk'),ilk);k.insertBefore(resim(i,ic),ilk)});
+};
+
+// --- Yükleme ekranı ---
+yukle=function(){
+  temizle();const [c,r]=tuval(120,170),g=c.getContext('2d');c.className='salon';ekle(c);
+  const yazi=el('h2','%0'),cubuk=el('div','','sure'),ipucu=el('div','','soluk');cubuk.style.width='0';ekle(yazi,cubuk,ipucu);
+  const gr=g.createLinearGradient(0,0,0,170);gr.addColorStop(0,'#0b1030');gr.addColorStop(.6,'#6a3d7c');gr.addColorStop(1,'#f4a261');
+  let y=0,gecti=false;
+  canli(c,()=>{
+    r(0,0,120,170,gr);for(let n=0;n<30;n++)if((t+n)%9)r(n*37%120,n*23%60,1,1,'#fff');r(94,14,12,12,'#ffeeb0');
+    for(let n=0;n<10;n++){const h=30+n*17%35;r(n*12,130-h,11,h,'#1a1a3a');for(let a=134-h;a<126;a+=7)r(n*12+3,a,2,3,(a+n+Math.floor(t/8))%3?'#ffd97a':'#333355')}
+    for(let n=0;n<14;n++)r(60-n*3,66+n,n*6,1,'#efe6d0');r(18,80,84,5,'#d8ccb0');for(let x=23;x<100;x+=15)r(x,85,6,45,'#e9e0c9');r(14,130,92,5,'#b9ac90');r(0,135,120,35,'#2b2438');
+    r(59,69,2,10,'#8a6a1f');const e=Math.round(Math.sin(t/4)*2);r(52,71+e,7,1,'#8a6a1f');r(61,71-e,7,1,'#8a6a1f');
+    oyna(r,44,122,{ust:'#20409a',alt:'#162e6e',yaka:'#f0c46c'},0,0);
+    y=Math.min(100,y+3);yazi.textContent='Avukat Kariyeri  %'+y;cubuk.style.width=y+'%';ipucu.textContent=['Dosyalar hazırlanıyor…','Cübbe ütüleniyor…','Duruşma salonu açılıyor…'][Math.min(2,Math.floor(y/34))];
+    if(y===100&&!gecti){gecti=true;setTimeout(menu,500)}
+  });
+};
+// --- Duruşma sesleri ---
+let ac;
+function nota(f,bas,sure,tip,guc){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+    const s=ac.createOscillator(),g=ac.createGain(),z=ac.currentTime+bas;s.type=tip||'triangle';s.frequency.setValueAtTime(f,z);
+    g.gain.setValueAtTime(guc||.2,z);g.gain.exponentialRampToValueAtTime(.001,z+sure);s.connect(g);g.connect(ac.destination);s.start(z);s.stop(z+sure)}catch(e){}
+}
+const SES={
+  tokmak:()=>[0,.28,.56].forEach(b=>{nota(140,b,.16,'square',.35);nota(70,b,.22,'sine',.5)}),
+  itiraz:()=>{nota(330,0,.15,'sawtooth');nota(494,.12,.15,'sawtooth');nota(659,.24,.4,'sawtooth',.25)},
+  dogru:()=>{nota(660,0,.15);nota(880,.12,.25)},
+  yanlis:()=>{nota(200,0,.2,'sawtooth');nota(150,.18,.35,'sawtooth')},
+  zafer:()=>[523,659,784,1047].forEach((f,n)=>nota(f,n*.14,.35)),
+  kayip:()=>[392,330,262].forEach((f,n)=>nota(f,n*.22,.4))
+};
+
+// --- İtirazlar: true ise itiraz etmek doğru ---
+const ITIRAZ=[
+  ['Komşular onun suçlu olduğunu söylüyor!',true,'Söylenti delil sayılmaz.'],
+  ['Bakışından bile suçlu olduğu belli!',true,'Kişisel yorum yapılamaz.'],
+  ['Kesin başka suçları da vardır.',true,'Tahminle suçlama olmaz.'],
+  ['Tanığa soruyorum: Onu suçu işlerken gördün, değil mi?',true,'Tanık yönlendirilemez.'],
+  ['Dosyadaki belgeyi mahkemeye sunuyoruz.',false,'Belge sunmak olağandır.'],
+  ['Tanığımızın dinlenmesini istiyoruz.',false,'Tanık dinletmek bir haktır.'],
+  ['Bilirkişi raporu alınmasını talep ediyoruz.',false,'Bu olağan bir taleptir.']];
+function itiraz(i,devam){
+  const [soz,hakli,neden]=ITIRAZ[Math.floor(Math.random()*ITIRAZ.length)];
+  temizle();ekle(salon(i,0));balon('Savcı: “'+soz+'”');soyle(soz);
+  const sec=etti=>{
+    const d=etti===hakli;temizle();
+    if(etti){const y=el('h1','İTİRAZ!');y.style.cssText='color:#ff6b5e;font-size:52px;margin:8px 0;animation:ac .2s';ekle(y);SES.itiraz()}
+    ekle(salon(i,1));
+    const c=etti?(hakli?'İtiraz kabul edildi! '+neden:'İtiraz reddedildi. '+neden):(hakli?'İtiraz etmeliydiniz. '+neden:'Devam edelim.');
+    balon('Hâkim: '+c);setTimeout(()=>{soyle(c);d?SES.dogru():SES.yanlis()},etti?700:0);
+    dugme('Devam',()=>devam(etti&&hakli?1:0),'ana');
+  };
+  dugme('✋ İtiraz ediyorum!',()=>sec(true),'ana');dugme('Sessiz kal',()=>sec(false));
+}
+const eskiDurusma=durusma;
+durusma=function(i,n,puan){
+  if(n===1||n===2)return itiraz(i,ek=>eskiDurusma(i,n,puan+ek));
+  if(n===0)SES.tokmak();
+  eskiDurusma(i,n,puan);
+};
+const sesliKarar=karar;
+karar=function(i,puan){SES.tokmak();setTimeout(puan>=3?SES.zafer:SES.kayip,900);sesliKarar(i,puan)};
+const eskiSecenek=secenek;
+secenek=function(s,bitti){eskiSecenek(s,d=>{d?SES.dogru():SES.yanlis();bitti(d)})};
+// --- Karakter düzeltmesi: kopuk kol ve arka plan kutusu kaldırıldı ---
+oyna=function(r,x,y,p,konusuyor,s){
+  s=s||0;const n=Math.sin((t+s*3)/6)>.4?1:0,ten=p.ten||'#eab58c';
+  r(x+7,y+43,18,1,'rgba(0,0,0,.3)');
+  [[-1,0],[1,0],[0,-1]].forEach(([a,b])=>ciz((i,j,w,h)=>r(i,j,w,h,'#10131a'),x+a,y+n+b,p));
+  ciz(r,x,y+n,p);
+  if((t+s*7)%31<2){r(x+12,y+n+11,3,2,ten);r(x+17,y+n+11,3,2,ten);r(x+12,y+n+12,3,1,'#333');r(x+17,y+n+12,3,1,'#333')}
+  if(konusuyor&&t%3)r(x+14,y+n+16,4,1+t%2,'#4a1714');
+};
+portre=function(ad,p){const s=el('div','','kart sahne'),d=el('div'),[c,r]=tuval(34,45);d.append(c,el('div',ad));s.append(d);ekle(s);canli(c,()=>{c.getContext('2d').clearRect(0,0,34,45);oyna(r,1,0,p,0)})};
+
+// --- Dava dosyaları: yaş, meslek, tanıtım, sebep, karşı taraf, avukatı, hâkim, mahkeme ---
+const DOSYA=[
+[34,'Öğretmen','7 yıllık evli, bir kızı var.','Sürekli tartışma ve ayrı yaşama nedeniyle evlilik çekilmez hâle geldi.','Eşi Hakan Y.','Av. Tolga Er','Ayşen Kara','Aile Mahkemesi'],
+[41,'Muhasebeci','Arabasıyla işe gidip gelen titiz biri.','Park hâlindeki aracına çarpıldı, zarar ödenmedi.','Sürücü Kerem A. ve sigortası','Av. Derya Koç','Murat Şahin','Asliye Hukuk Mahkemesi'],
+[67,'Emekli','20 yıldır aynı mahallede kiracı.','Ev sahibi kiranın ödenmediğini söyleyip tahliye istiyor.','Ev sahibi Nihat B.','Av. Sinan Tunç','Leyla Öztürk','Sulh Hukuk Mahkemesi'],
+[26,'Depo çalışanı','Gece vardiyasında çalışıyor, sabıkası yok.','Bir dükkândan telefon çalmakla suçlanıyor.','Müşteki dükkân sahibi Okan T.','Av. Pelin Arı','Cemal Doğan','Asliye Ceza Mahkemesi'],
+[45,'Marangoz','12 yıl aynı atölyede çalıştı.','Sebep gösterilmeden ve tazminatsız işten çıkarıldı.','Ahşap Atölye Ltd.','Av. Burcu Sezer','Hakan Yıldız','İş Mahkemesi'],
+[23,'Üniversite öğrencisi','Burs parasıyla bilgisayar almak istedi.','Sahte bir satış sitesine para gönderdi.','Site işletmecisi Volkan K.','Av. Emir Taş','Sevgi Aydın','Ceza Mahkemesi'],
+[52,'Şirket ortağı','Lojistik şirketinin kurucusu.','Ortağının şirket kasasından para aktardığını iddia ediyor.','Ortağı Levent M.','Av. Canan Ulu','Orhan Demir','Asliye Ticaret Mahkemesi'],
+[58,'“İş adamı”','Hakkında çok söylenti olan, tehlikeli bir isim.','Suç örgütü yönetmekle suçlanıyor.','Cumhuriyet Savcılığı','Savcı Nazan Akın','Ferit Aslan','Ağır Ceza Mahkemesi']];
+function avatar(i){const [c,r]=tuval(24,22);ciz(r,-4,0,KISI[i]);c.style.cssText='width:60px;height:55px;background:#2c5066;border-radius:12px;flex:none';return c}
+function bilgi(satirlar){const k=el('div','','kart');satirlar.forEach(([a,b])=>k.append(el('small',a,'soluk'),el('div',b)));ekle(k)}
+davalar=function(){
+  ust('Davalar');if(o.ders<3)return dugme('Önce fakülteyi bitir',sinav,'ana');
+  kart(`Seviye ${seviye()} · deneyim ${o.xp||0}`);
+  DAVALAR.forEach((d,i)=>{const kilit=seviye()<SEV[i],b=dugme('',()=>dosya(i),'',kilit),y=el('span',`${d[0]}\n${d[1]} davası\n${tl(d[2])}${kilit?' · 🔒 Seviye '+SEV[i]:''}`);y.style.whiteSpace='pre-line';b.style.cssText='display:flex;gap:12px;align-items:center';b.append(avatar(i),y)});
+};
+function dosya(i){
+  temizle();const d=DAVALAR[i],x=DOSYA[i];portre(d[0],KISI[i]);balon('“'+d[3]+'”');kart(`${d[1]} davası · Ücret ${tl(d[2])}`);
+  dugme('👤 Profili incele',()=>{temizle();portre(d[0],KISI[i]);bilgi([['Yaş',x[0]],['Meslek',x[1]],['Hakkında',x[2]]]);dugme('Dosyaya dön',()=>dosya(i),'ana')});
+  dugme('📁 Davayı incele',()=>{temizle();ekle(el('h2',d[0]+' dosyası'));bilgi([['Dava neden açıldı',x[3]],['Karşı taraf',x[4]],[i===7?'İddia makamı':'Karşı tarafın avukatı',x[5]],['Hâkim',x[6]],['Mahkeme',x[7]],['Elindeki güçlü kanıt',KANIT[i][0]]]);dugme('Dosyaya dön',()=>dosya(i),'ana')});
+  dugme('Davayı al',()=>{if(o.enerji<20||o.tok<10)return sonuc('Çok yorgun veya açsın','Eve gidip yemek ye ve uyu.',ev);SEV[i]>2?tehdit(i):durusma(i,0,0)},'ana');dugme('Başka dava seç',davalar);
+}
+const dosyaliDurusma=durusma;
+durusma=function(i,n,p){dosyaliDurusma(i,n,p);m.prepend(el('div',`${DOSYA[i][7]} · Hâkim ${DOSYA[i][6]}`,'soluk'))};
+
+// --- Şans oyunları (yalnızca oyun parası) ---
+const rast=n=>Math.floor(Math.random()*n);
+oyun=function(){
+  const k=tel('Oyun salonu');k.append(el('div','Oyun parasıyla oynanır. Kaybedebilirsin.','soluk'));
+  [['🃏 21 (Blackjack)',yirmibir],['🎲 Zar düellosu',zar],['🎡 Şans çarkı',cark]].forEach(([y,f])=>k.append(el('button',y,'',()=>bahis(y,f))));
+};
+function bahis(ad,f){const k=tel(ad);k.append(el('div','Kasa: '+tl(o.para)+'. Ne kadar koyuyorsun?'));[1000,5000,25000].forEach(b=>{const d=el('button',tl(b),'',()=>{o.para-=b;sakla();f(b)});d.disabled=o.para<b;k.append(d)})}
+function bitir(ad,f,bahisM,oran,metin){const odeme=Math.round(bahisM*oran);o.para+=odeme;sakla();const k=tel(ad);k.append(el('div',metin,'kart'),el('h2',odeme>bahisM?`+${tl(odeme-bahisM)} kazandın`:odeme===bahisM?'Paran geri döndü':`${tl(bahisM-odeme)} kaybettin`),el('button','Tekrar oyna','ana',()=>bahis(ad,f)))}
+function yirmibir(b){
+  const cek21=()=>rast(13)+1,say=e=>{let s=e.reduce((a,c)=>a+Math.min(c,10),0);return e.includes(1)&&s<12?s+10:s},yaz=e=>e.map(c=>({1:'A',11:'J',12:'Q',13:'K'}[c]||c)).join('  ')+` (${say(e)})`;
+  const sen=[cek21(),cek21()],kasa=[cek21()],ad='🃏 21 (Blackjack)';
+  const son=()=>{while(say(kasa)<17)kasa.push(cek21());const s=say(sen),q=say(kasa);bitir(ad,yirmibir,b,q>21||s>q?2:s===q?1:0,`Sen: ${yaz(sen)} · Kasa: ${yaz(kasa)}`)};
+  const ciz21=()=>{if(say(sen)>21)return bitir(ad,yirmibir,b,0,`21'i geçtin: ${yaz(sen)}`);if(say(sen)===21&&sen.length===2)return bitir(ad,yirmibir,b,2.5,`Blackjack! ${yaz(sen)}`);const k=tel(ad);k.append(el('div','Kasa: '+yaz(kasa),'kart'),el('div','Sen: '+yaz(sen),'kart balon'),el('button','Kart çek','ana',()=>{sen.push(cek21());ciz21()}),el('button','Dur','',son))};
+  ciz21();
+}
+function zar(b){const a=rast(6)+rast(6)+2,c=rast(6)+rast(6)+2;bitir('🎲 Zar düellosu',zar,b,a>c?2:a===c?1:0,`Senin zarın ${a}, kasanın zarı ${c}.`)}
+function cark(b){const x=[0,0,0,.5,.5,1.5,2,3][rast(8)];bitir('🎡 Şans çarkı',cark,b,x,`Çark döndü… ×${x} geldi.`)}
+
+// --- Sosyal: kendi yazın ---
+const eskiFoto=foto;
+foto=function(p){return p.metin?el('div','“'+p.metin+'”','kart balon'):eskiFoto(p)};
+const eskiSosyal=sosyal;
+sosyal=function(){
+  eskiSosyal();const k=m.querySelector('.tel'),g=el('input'),b=el('button','Yazıyı paylaş','ana',()=>{
+    const metin=g.value.trim();if(!metin)return g.focus();const [ad,kisi]=KITLE[rast(4)],yk=karistir(kisi).slice(0,2+rast(2)),ys=karistir(['Katılıyorum!','Çok doğru yazmışsın','Buna biraz itirazım var 😄','Devamını bekliyoruz','Eline sağlık']),takip=1+rast(8);
+    o.post.unshift({metin,ad,begeni:5+rast(o.takipci+10),takip,yorum:yk.map((q,n)=>[q,ys[n],n===0])});o.post.length=Math.min(o.post.length,3);o.takipci+=takip;o.pay.n++;sakla();sosyal()});
+  g.placeholder='Ne düşünüyorsun?';g.maxLength=80;b.disabled=o.pay.n>=2;k.insertBefore(g,k.children[2]);k.insertBefore(b,k.children[3]);
+};
+
+// --- Telefon ayarları ---
+const DUVAR=[['Gece','#0d141b'],['Okyanus','linear-gradient(160deg,#0f4c75,#0b1d33)'],['Gün batımı','linear-gradient(160deg,#8e3b6b,#d9804a)'],['Orman','linear-gradient(160deg,#1d5c42,#0c2419)'],['Mor','linear-gradient(160deg,#4a2a7a,#150c2e)']];
+const eskiTel=tel;
+tel=function(b){const k=eskiTel(b);k.style.background=DUVAR[o.duvar||0][1];return k};
+function ayarlar(){const k=tel('Ayarlar');k.append(el('div','Arka plan','soluk'));DUVAR.forEach(([ad,r],n)=>{const b=el('button',ad+((o.duvar||0)===n?'  ✓':''),'',()=>{o.duvar=n;sakla();ayarlar()});b.style.background=r;k.append(b)});k.append(el('button','Oyun sesleri: '+(o.sessiz?'kapalı':'açık'),'',()=>{o.sessiz=!o.sessiz;sakla();ayarlar()}))}
+const eskiTelefon=telefon;
+telefon=function(){eskiTelefon();const b=el('button','⚙️\nAyarlar','',ayarlar);b.style.cssText='white-space:pre-line;text-align:center;min-height:84px';m.querySelector('.tel').lastChild.append(b)};
+const eskiNota=nota;
+nota=function(...a){if(!(o&&o.sessiz))eskiNota(...a)};
+
+// --- Yenilikler sayfası ---
+let okundu=false;
+const eskiMenu=menu;
+menu=function(){
+  if(okundu)return eskiMenu();temizle();ekle(el('h2','Yenilikler'));
+  bilgi([['Ofisin','Karakterin artık kendi ofisinde'],['Mağaza ve ilanlar','Ürün görselleri ve her bütçeye yeni ilanlar'],['Duruşma','Hâkim artık soruna ve cevabına göre konuşuyor'],['Oyunlar ve davalar','Kart ve çark animasyonları, yeni teklif kartları']]);
+  dugme('Kapat ve devam et',()=>{okundu=true;menu()},'ana');
+};
+
+// --- Gerçekçi açılış ---
+yukle=function(){
+  temizle();const [c,r]=tuval(360,520),g=c.getContext('2d');c.className='salon';c.style.imageRendering='auto';ekle(c);
+  const gec=(y0,y1,a,b)=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,a);q.addColorStop(1,b);return q};
+  const b=el('button','Yükleniyor…','ana',()=>{SES.tokmak();menu()});b.disabled=true;ekle(b);let y=0;
+  canli(c,()=>{
+    r(0,0,360,520,gec(0,400,'#070b1c','#c9785a'));for(let n=0;n<60;n++)r(n*97%360,n*53%170,1.5,1.5,(t+n)%11?'#cfd8ff':'#556');
+    g.fillStyle=gec(120,200,'#f3ead7','#bfae8e');g.beginPath();g.moveTo(30,200);g.lineTo(180,118);g.lineTo(330,200);g.fill();
+    r(34,200,292,26,gec(200,226,'#e9ddc4','#a89777'));g.fillStyle='#4a3b28';g.font='bold 18px Georgia';g.textAlign='center';g.fillText('ADALET SARAYI',180,219);
+    r(48,226,264,170,'#3a2c22');for(let x=52;x<310;x+=50){const q=g.createLinearGradient(x,0,x+26,0);q.addColorStop(0,'#8f7f64');q.addColorStop(.35,'#fbf4e4');q.addColorStop(1,'#7d6d54');r(x-4,226,34,10,q);r(x,236,26,152,q);r(x-4,386,34,10,q)}
+    r(154,296,52,100,'#8d7e64');r(158,300,21,96,'#4a2c1a');r(181,300,21,96,'#4a2c1a');[161,184].forEach(x=>{r(x,308,15,34,'#5e3a22');r(x,350,15,38,'#5e3a22')});r(173,348,3,6,'#e8c46a');r(184,348,3,6,'#e8c46a');for(let n=0;n<5;n++)r(34-n*8,396+n*11,292+n*16,11,gec(396+n*11,407+n*11,'#d8cbb0','#8d7e64'));
+    r(0,451,360,69,gec(451,520,'#33262f','#0c0910'));[24,336].forEach(x=>{r(x-2,340,4,112,'#111');const q=g.createRadialGradient(x,338,2,x,338,42);q.addColorStop(0,'#fff3c4');q.addColorStop(1,'rgba(255,200,90,0)');r(x-42,296,84,84,q)});
+    g.fillStyle='#f2c66d';g.font='bold 34px Georgia';g.fillText('AVUKAT KARİYERİ',180,70);g.font='28px serif';g.fillText('⚖️',180,180);
+    y=Math.min(100,y+4);r(60,488,240,6,'#ffffff33');r(60,488,y*2.4,6,'#f2c66d');
+    if(y===100&&b.disabled){b.disabled=false;b.textContent='Oyuna başla'}
+  });
+};
+// --- Görsel stiller ---
+const stil2=el('style');stil2.textContent='.teklif{background:linear-gradient(145deg,#24303d,#10161f);border:1px solid #b8934a;border-radius:20px;padding:14px;margin-bottom:14px;box-shadow:0 8px 20px #0008}.teklif .ust2{display:flex;gap:12px;align-items:center}.teklif b{display:block;font-size:19px}.altin{color:var(--altin);font:800 24px Georgia,serif;margin:10px 0 2px}.teklif button{margin:8px 0 0}.masa{background:radial-gradient(#1f8a5b,#0b3d29);border:5px solid #6b4423;border-radius:24px;padding:12px;text-align:center;margin-bottom:10px}.el{display:flex;justify-content:center;gap:6px;min-height:86px;margin:6px 0;flex-wrap:wrap}.kg{width:54px;height:80px;background:#fff;color:#111;border-radius:8px;font:800 20px Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 8px #0008;animation:dagit .4s}.kg.k{color:#c1121f}@keyframes dagit{from{transform:translate(90px,-70px) rotate(40deg);opacity:0}}.cark{position:relative;width:230px;height:230px;border-radius:50%;margin:6px auto 14px;border:6px solid var(--altin);transition:transform 3.5s cubic-bezier(.15,.7,.1,1)}.cark span{position:absolute;left:50%;top:50%;width:50px;margin:-10px 0 0 -25px;text-align:center;font-weight:800;text-shadow:0 1px 3px #000}.zar{font-size:72px;display:inline-block;margin:0 8px}.don{animation:don .25s linear infinite}@keyframes don{to{transform:rotate(360deg)}}';document.head.append(stil2);
+
+// --- Gözlük çerçevesi ---
+const eskiCiz=ciz;
+ciz=function(r,x,y,p){eskiCiz(r,x,y,Object.assign({},p,{gozluk:0}));if(p.gozluk){const k='#4a5568';[11,17].forEach(a=>{r(x+a,y+10,5,1,k);r(x+a,y+13,5,1,k);r(x+a,y+11,1,2,k);r(x+a+4,y+11,1,2,k)});r(x+16,y+11,1,1,k)}};
+
+// --- Ofis ---
+function ofisSahne(){
+  const [c,r]=tuval(112,76);c.className='salon';ekle(c);
+  canli(c,()=>{
+    r(0,0,112,56,'#31485c');r(0,56,112,20,'#7a5234');for(let y=60;y<76;y+=5)r(0,y,112,1,'#62402a');
+    r(4,10,30,46,'#4a2f1f');for(let s=0;s<4;s++){r(6,13+s*11,26,9,'#2e1c12');for(let n=0;n<8;n++)r(7+n*3,14+s*11+n%3,2,8-n%3,['#b23a48','#2a6f97','#d9a441','#4f772d'][(n+s)%4])}
+    r(72,6,34,26,'#e8e2d5');r(74,8,30,22,'#7fc4ea');for(let n=0;n<5;n++)r(75+n*6,30-6-n*7%11,5,6+n*7%11,'#4b5d73');r(88,8,2,22,'#e8e2d5');r(79+(t>>2)%18,11,7,2,'#fff');
+    r(40,8,14,10,'#c8a24a');r(41,9,12,8,'#fdf6e3');r(43,11,8,1,'#555');r(43,13,8,1,'#555');r(48,15,2,2,'#b3262e');
+    oyna(r,34,26,ben(),0);
+    r(68,50,40,5,'#a8713f');r(70,55,36,17,'#6e4526');r(76,59,24,2,'#d9a441');r(96,38,2,12,'#222');r(90,36,12,4,'#2f8f6b');r(91,40,10,1,'#fff2a8');r(74,47,14,3,'#eee');r(75,44,10,3,'#c9d6df');
+    r(2,62,8,10,'#b5651d');r(1,52,10,10,'#2f7d46');r(4,48,5,5,'#3c9656');
+  });
+  ekle(el('h2','Av. '+o.ad+' Hukuk Bürosu'));
+}
+ofis=function(){
+  if(!o.ad)o.ad='Avukat';ust('Ofis');ofisSahne();kart(`Hobin: ${o.hobi}. İtibar: ${o.itibar}`);
+  if(o.ders<3)dugme(`Fakülte sınavı (${o.ders}/3)`,sinav,'ana');else dugme('Dava seç',davalar,'ana');
+  dugme('İşten çık, eve git',ev);dugme('Ana menü',menu);
+};
+
+// --- Mağaza görselleri ---
+function urun(i){
+  const [c,r]=tuval(48,32);c.className='salon';r(0,0,48,32,'#e9e4da');r(6,28,36,2,'#c9c2b4');
+  if(i==='takim'||i==='luks'){const k=i==='luks'?'#20409a':'#4b515b';r(14,6,20,22,k);r(9,8,5,18,k);r(34,8,5,18,k);r(20,6,8,11,'#fff');r(23,8,2,13,i==='luks'?'#f0c46c':'#b3262e');r(18,6,2,11,'#0004');r(28,6,2,11,'#0004');r(24,22,1,1,'#ddd')}
+  else if(i==='gozluk'){[8,28].forEach(x=>{r(x,11,12,10,'#2d3142');r(x+2,13,8,6,'#bfe6ff');r(x+3,14,2,2,'#fff')});r(20,13,8,2,'#2d3142');r(3,12,5,2,'#2d3142');r(40,12,5,2,'#2d3142')}
+  else{r(20,1,8,30,'#b8860b');r(16,8,16,16,'#ffd23f');r(18,10,12,12,'#fff8e1');r(23,12,2,5,'#222');r(24,16,4,2,'#222');r(32,14,2,4,'#daa520')}
+  return c;
+}
+magaza=function(){
+  ust('Mağaza');portre(o.ad,ben());
+  DUKKAN.forEach(([i,ad,f])=>{const d=el('div','','teklif'),b=el('button',var_(i)?(takili(i)?'Çıkar':'Giy'):'Satın al','ana',()=>{
+    const yeniMi=!var_(i);if(yeniMi){o.para-=f;o.sahip.push(i);nota(880,0,.3)}
+    if(takili(i)&&!yeniMi)o.giy=o.giy.filter(x=>x!==i);else{if(i==='takim'||i==='luks')o.giy=o.giy.filter(x=>x!=='takim'&&x!=='luks');o.giy.push(i)}
+    sakla();magaza()});b.disabled=!var_(i)&&o.para<f;d.append(urun(i),el('b',ad),el('div',var_(i)?'Sende var':tl(f),'altin'),b);ekle(d)});
+};
+
+// --- Her bütçeye ilan ---
+ILAN.push(['bisiklet','🚲 Şehir bisikleti',6000],['scooter','🛴 Elektrikli scooter',35000],['motor','🏍️ Motosiklet',120000],['kulustur','🚗 Eski model araba',180000],['sedan','🚘 Sıfır sedan',950000],['studyo','🏢 1+0 stüdyo daire',900000],['genis','🏙️ 3+1 geniş daire',3800000],['yali','🌊 Boğaz manzaralı yalı',40000000]);
+ILAN.sort((a,b)=>a[2]-b[2]);
+Object.assign(OZEL,{bisiklet:'21 vites · az kullanılmış',scooter:'40 km menzil · garantili',motor:'250 cc · 2021 model',kulustur:'2009 model · 210.000 km · masrafsız',sedan:'Sıfır km · otomatik',studyo:'45 m² · merkeze yakın',genis:'160 m² · 3+1 · balkonlu',yali:'420 m² · iskeleli · tarihi'});
+const eskiResim=resim,BENZER={kulustur:['eski',150],sedan:['eski',290],studyo:['daire',180],genis:['daire',60],yali:['villa',330]};
+resim=function(i,ic){
+  if(['bisiklet','scooter','motor'].includes(i)){const [c,r]=tuval(160,90);r(0,0,160,90,ic?'#dfe3e8':'#8fd0f5');r(0,70,160,20,'#666e78');const teker=x=>{r(x,52,20,20,'#111');r(x+5,57,10,10,'#cfd4da')};teker(38);teker(102);const k=i==='motor'?'#c1121f':i==='scooter'?'#222':'#1d6fb8';
+    if(i==='scooter'){r(52,62,58,5,k);r(108,20,5,44,k);r(100,20,20,5,k)}else{r(48,58,64,4,k);r(64,38,5,22,k);r(68,42,40,4,k);r(106,30,5,30,k);r(58,35,16,5,'#111');r(100,28,18,4,'#111');if(i==='motor'){r(64,44,44,18,k);r(78,62,20,8,'#888')}}
+    if(ic){r(0,0,160,30,'#dfe3e8');r(54,8,52,16,'#111');r(58,11,44,10,'#3ee0a0')}return c}
+  const b=BENZER[i];if(!b)return eskiResim(i,ic);const c=eskiResim(b[0],ic);c.style.filter=`hue-rotate(${b[1]}deg)`;return c;
+};
+
+// --- Hâkim soruya ve cevaba göre konuşur: [1. doğru, 1. ipucu, 2. doğru, 2. ipucu] ---
+const TEPKI=[
+['Boşanma talebiniz net, kayda geçti.','Ben müvekkilinizin evlilikle ilgili talebini soruyorum.','Çocuğun iyiliği mahkemenin de önceliğidir.','Velayette yalnız çocuğun yararına bakarım.'],
+['Tutanak ve kamera kaydı kazayı aydınlatır.','Kazayı gösteren somut bir şey istiyorum.','Zararınız için ekspertiz yaptıracağım.','Park hâlindeki araçta zarar gideriliyor, talebiniz bu mu?'],
+['Dekont ödemeyi açıkça gösterir.','Kiranın ödendiğini neyle göreceksiniz?','Sözleşmeyi inceleyeceğim.','Kira ilişkisinin temeli sözleşmedir, onu istiyorum.'],
+['Giriş kaydı sanığın yerini gösteriyor olabilir.','Olay saatinde nerede olduğunu ispatlayın.','İş arkadaşını tanık olarak dinleyeceğim.','Olayı bilen gerçek bir tanık soruyorum.'],
+['Tazminat ve işe iade talebiniz anlaşıldı.','İşçinin yasal talebini söyleyin.','Sigorta dökümünü getirteceğim.','Burada çalıştığını gösteren resmî kayıt gerekli.'],
+['Mesajlar ve dekont aldatmayı gösteriyor.','Paranın neden gönderildiğini kanıtlayın.','Paranın iadesi talebini not ettim.','Mağdurun zararı için ne istiyorsunuz?'],
+['Hesap hareketleri incelenecek.','Kasa iddiası rakamla ispatlanır.','Mali bilirkişi atayacağım.','Hesapları uzmanı incelemeli.'],
+['Delil yoksa mahkûmiyet de olmaz.','Ceza hukukunda delilsizliğin sonucunu soruyorum.','Gizli tanık beyanı başka delille desteklenmelidir.','Tek bir gizli beyanla hüküm kurulur mu, düşünün.']];
+function soruEkrani(i,n,puan){
+  temizle();const d=DAVALAR[i],s=n<3?[d[4],d[5],SON][n]:[d[0]+' için hangi kanıtı sunuyorsunuz?',...KANIT[i]];
+  kart(`${DOSYA[i][7]} · Hâkim ${DOSYA[i][6]} · Soru ${n+1}/4`);ekle(salon(i,1));balon('Hâkim: '+s[0]);soyle(s[0]);
+  karistir(s.slice(1)).forEach(cv=>dugme(cv,()=>{
+    const d1=cv===s[1];d1?SES.dogru():SES.yanlis();
+    const c=n<2?(d1?TEPKI[i][n*2]:`“${cv}” mu? ${TEPKI[i][n*2+1]}`):n===2?(d1?`${d[1]} dosyasında son sözünüzü aldım, delilleri tartacağım.`:`“${cv}” son savunma olamaz.`):(d1?`${cv}: dosyaya alındı. Karşı tarafın avukatı görsün.`:`${cv} mi? Bunun ${d[1].toLocaleLowerCase('tr')} ile ilgisi yok.`);
+    temizle();ekle(salon(i,1));balon('Hâkim: '+c);soyle(c);dugme('Devam',()=>n<3?durusma(i,n+1,puan+d1):karar(i,puan+d1),'ana');
+  }));
+}
+durusma=function(i,n,puan){
+  if(n===1||n===2)return itiraz(i,ek=>soruEkrani(i,n,puan+ek));
+  if(n===0)SES.tokmak();soruEkrani(i,n,puan);
+};
+
+// --- Lüks dava teklifleri ---
+davalar=function(){
+  ust('Davalar');if(o.ders<3)return dugme('Önce fakülteyi bitir',sinav,'ana');
+  ekle(el('h2','Gelen iş teklifleri'));kart(`Seviye ${seviye()} · deneyim ${o.xp||0}`);
+  DAVALAR.forEach((d,i)=>{const kilit=seviye()<SEV[i],k=el('div','','teklif'),u=el('div','','ust2'),y=el('div'),b=el('button',kilit?`🔒 Seviye ${SEV[i]} gerekli`:'Teklifi incele','ana',()=>dosya(i));b.disabled=kilit;
+    y.append(el('b',d[0]),el('div',`${d[1]} davası`),el('div','Zorluk '+'★'.repeat(SEV[i])+'☆'.repeat(5-SEV[i]),'soluk'));u.append(avatar(i),y);
+    k.append(u,el('div',tl(d[2]*(o.teklif===i?1.5:1)),'altin'),el('div',DOSYA[i][7]+(o.teklif===i?' · Özel teklif %50 fazla':''),'soluk'),b);ekle(k)});
+};
+
+// --- Animasyonlu oyunlar ---
+const sonra=(e,ms,f)=>setTimeout(()=>{if(e.isConnected)f()},ms);
+function sonucYaz(k,ad,f,b,oran){const od=Math.round(b*oran);k.append(el('h2',od>b?`🎉 +${tl(od-b)} kazandın`:od===b?'Berabere, paran geri döndü':`${tl(b-od)} kaybettin`),el('button','Tekrar oyna','ana',()=>bahis(ad,f)));od>b?SES.zafer():od<b?SES.yanlis():SES.dogru()}
+yirmibir=function(b){
+  const ad='🃏 21 (Blackjack)',yeniKart=()=>[rast(13)+1,rast(4)],say=e=>{let s=e.reduce((a,[c])=>a+Math.min(c,10),0);return e.some(c=>c[0]===1)&&s<12?s+10:s};
+  const sen=[yeniKart(),yeniKart()],kasa=[yeniKart()],k=tel(ad),masa=el('div','','masa'),kEl=el('div','','el'),sEl=el('div','','el'),kY=el('b'),sY=el('b'),alt=el('div');
+  masa.append(kY,kEl,el('div','Bahis: '+tl(b)),sEl,sY);k.append(masa,alt);
+  const ver=(yer,[c,tur])=>{yer.append(el('div',({1:'A',11:'J',12:'Q',13:'K'}[c]||c)+'\n'+'♠♥♣♦'[tur],'kg'+(tur%2?' k':'')));yer.lastChild.style.whiteSpace='pre-line';nota(500,0,.07)};
+  const puanla=()=>{sY.textContent='Sen: '+say(sen);kY.textContent='Kasa: '+say(kasa)};
+  const son=oran=>{o.para+=Math.round(b*oran);sakla();sonucYaz(alt,ad,yirmibir,b,oran)};
+  const dur=()=>{alt.textContent='';const cek2=()=>{if(say(kasa)<17){kasa.push(yeniKart());ver(kEl,kasa[kasa.length-1]);puanla();sonra(alt,700,cek2)}else{const s=say(sen),q=say(kasa);son(q>21||s>q?2:s===q?1:0)}};sonra(alt,400,cek2)};
+  const secim=()=>{if(say(sen)>21){alt.textContent='';return son(0)}alt.append(el('button','Kart çek','ana',()=>{sen.push(yeniKart());ver(sEl,sen[sen.length-1]);puanla();alt.textContent='';secim()}),el('button','Dur','',dur))};
+  ver(kEl,kasa[0]);sen.forEach(c=>ver(sEl,c));puanla();
+  if(say(sen)===21)son(2.5);else secim();
+};
+cark=function(b){
+  const ad='🎡 Şans çarkı',x=[0,1.5,0,.5,2,.5,0,3],n=rast(8),k=tel(ad),w=el('div','','cark'),ok=el('div','▼'),alt=el('div');ok.style.cssText='text-align:center;font-size:30px;color:var(--altin)';
+  w.style.background='conic-gradient('+['#a4161a','#1d6fb8','#333','#7a4fb0','#2f8f5b','#b56a00','#444','#d4a017'].map((r,j)=>`${r} ${j*45}deg ${j*45+45}deg`).join()+')';
+  x.forEach((v,j)=>{const s=el('span','×'+v);s.style.transform=`rotate(${j*45+22.5}deg) translateY(-80px)`;w.append(s)});
+  k.append(ok,w,alt);o.para+=Math.round(b*x[n]);sakla();
+  sonra(w,50,()=>w.style.transform=`rotate(${1800+360-(n*45+22.5)}deg)`);for(let j=0;j<18;j++)nota(700,j*j/100,.04);
+  sonra(alt,3700,()=>sonucYaz(alt,ad,cark,b,x[n]));
+};
+zar=function(b){
+  const ad='🎲 Zar düellosu',y=()=>rast(6),s=[y(),y()],q=[y(),y()],top=a=>a[0]+a[1]+2,oran=top(s)>top(q)?2:top(s)===top(q)?1:0,k=tel(ad),masa=el('div','','masa'),alt=el('div');
+  const sira=a=>{const d=el('div');a.forEach(()=>d.append(el('span','🎲','zar don')));return d},sd=sira(s),qd=sira(q);masa.append(el('b','Kasa'),qd,el('b','Sen'),sd);k.append(masa,alt);o.para+=b*oran;sakla();
+  sonra(alt,1500,()=>{[[sd,s],[qd,q]].forEach(([d,a])=>[...d.children].forEach((z,j)=>{z.textContent='⚀⚁⚂⚃⚄⚅'[a[j]];z.className='zar'}));alt.append(el('div',`Sen ${top(s)} · Kasa ${top(q)}`,'kart'));sonucYaz(alt,ad,zar,b,oran)});
+};
+// --- Sürekli değişen davalar: [seviye,konu,ücret,söz,mahkeme,karşı taraf,soru1,doğru1,soru2,doğru2,kanıt] ---
+const KONU=[
+[1,'Boşanma',20000,'Artık ayrılmak istiyorum.','Aile Mahkemesi','Eşi','Talebiniz nedir?','Boşanma','Mallar nasıl paylaşılsın?','Yasaya göre adil','Tanık ifadesi'],
+[1,'Trafik kazası',30000,'Arabama çarpıp kaçtılar.','Asliye Hukuk Mahkemesi','Diğer sürücü','Ne istiyorsunuz?','Zararın ödenmesi','Kusur kimde?','Raporla belirlensin','Kamera kaydı'],
+[1,'Ayıplı mal',18000,'Aldığım buzdolabı bozuk çıktı.','Tüketici Mahkemesi','Satıcı firma','Tüketici ne istiyor?','Para iadesi veya değişim','Arıza nasıl gösterilir?','Servis raporuyla','Fatura ve servis raporu'],
+[1,'Komşu gürültüsü',15000,'Geceleri uyuyamıyorum!','Sulh Hukuk Mahkemesi','Komşusu','Talebiniz?','Gürültü son bulsun','Kim doğrulayabilir?','Diğer komşular','Komşu tanıklığı'],
+[2,'Hırsızlık suçlaması',50000,'Ben yapmadım, inanın!','Asliye Ceza Mahkemesi','Müşteki','Sanık olay anında neredeydi?','Başka yerdeydi, kaydı var','Şüphe varsa ne olmalı?','Sanık lehine karar','Konum ve giriş kaydı'],
+[2,'İşten çıkarma',45000,'Bir mesajla işten attılar.','İş Mahkemesi','İşveren','İşçi ne istiyor?','Tazminat veya işe iade','Fesih nasıl yapılmalıydı?','Yazılı ve gerekçeli','Sigorta dökümü'],
+[2,'Miras anlaşmazlığı',60000,'Kardeşim her şeyi aldı.','Asliye Hukuk Mahkemesi','Kardeşi','Talebiniz?','Miras payımız','Mal varlığı nasıl bulunur?','Tapu ve banka kayıtlarıyla','Tapu kaydı'],
+[3,'İnternet dolandırıcılığı',85000,'Paramı alıp kayboldular.','Ceza Mahkemesi','Site sahibi','Ne oldu?','Ödeme alınıp ürün verilmedi','Para nasıl izlenir?','Banka kayıtlarıyla','Dekont ve mesajlar'],
+[3,'Sosyal medyada hakaret',70000,'Herkesin önünde bana hakaret etti.','Asliye Ceza Mahkemesi','Paylaşım sahibi','Şikâyetiniz?','Hakaret içeren paylaşım','Paylaşım silinirse?','Kaydı delil olur','Ekran kaydı ve tespit'],
+[3,'İş kazası',95000,'İskeleden düştüm, kask bile vermediler.','İş Mahkemesi','Şantiye firması','Kimin yükümlülüğü?','İşveren önlem almalıydı','Zarar nasıl belirlenir?','Sağlık ve bilirkişi raporuyla','Hastane raporu'],
+[4,'Şirket ortaklığı',160000,'Ortağım kasayı boşaltmış.','Asliye Ticaret Mahkemesi','Ortağı','İddianız?','Usulsüz para aktarımı','Kim incelemeli?','Mali bilirkişi','Hesap hareketleri'],
+[4,'Marka taklidi',220000,'Ürünümü kopyalayıp satıyorlar.','Fikri ve Sınai Haklar Mahkemesi','Rakip firma','Hakkınız neye dayanıyor?','Tescilli markaya','Ne istiyorsunuz?','Satış dursun, zarar ödensin','Marka tescil belgesi'],
+[5,'Suç örgütü davası',800000,'Beni kurtarırsan unutmam avukat.','Ağır Ceza Mahkemesi','Savcılık','Örgüt için ne ispatlanmalı?','Süreklilik ve hiyerarşi','Delil yoksa?','Beraat','Bilirkişi raporu'],
+[5,'Kara para suçlaması',950000,'Paralarımın hepsi temiz… çoğu.','Ağır Ceza Mahkemesi','Savcılık','Savunmanız?','Gelirin kaynağı yasal','Bunu ne gösterir?','Vergi ve banka kayıtları','Vergi beyannameleri']];
+const sec1=a=>a[rast(a.length)];
+function uret(i){
+  o.son=o.son||[];const uygun=KONU.filter(k=>k[0]===SEV[i]),yeniK=uygun.filter(k=>!o.son.includes(k[1])),k=sec1(yeniK.length?yeniK:uygun);o.son=[k[1],...o.son].slice(0,8);
+  const kadin=rast(2),ad=sec1(kadin?['Elif','Nazlı','Hande','Gizem','Melek','Sibel','Derin','Aslı','Yasemin','Pınar']:['Burak','Onur','Tamer','Yusuf','Kaan','Serkan','Ufuk','Barkin','Ali Rıza','Volkan'])+(kadin?' Hanım':' Bey');
+  return {k:KONU.indexOf(k),ad,kisi:{uzun:kadin,sac:sec1(['#1c1410','#5a3418','#a8702c','#c9c9c9','#7a2a1a']),ust:sec1(['#8e5bb5','#2e7d9a','#53624a','#c04a62','#d9822b','#34495e']),gozluk:rast(3)===0,sakal:!kadin&&rast(3)===0},
+    dosya:[22+rast(45),sec1(['Ressam','Fırıncı','Yazılımcı','Hemşire','Taksici','Çiftçi','Kuaför','Mühendis','Esnaf','Kaptan']),sec1(['Sabırsız ve hemen sinirlenen biri.','Sakin, her belgeyi saklar.','Çok konuşkan, sürekli çay ikram eder.','Çekingen, az konuşur.','Gururlu ve inatçı.','Endişeli, gece gece mesaj atar.'])],avukat:'Av. '+sec1(['Cem Ak','Ece Yurt','Mete Sarı','Nil Bozkurt','Arda Gül']),hakim:sec1(['Ayşe Kurt','Kemal Aydoğan','Süheyla Er','İlhan Poýraz','Gonca Taş'])};
+}
+function yerlestir(){
+  o.vaka=o.vaka||{};
+  SEV.forEach((s,i)=>{const v=o.vaka[i]||(o.vaka[i]=uret(i)),k=KONU[v.k],yanlis=()=>karistir(['Komşunun söylentisine güvenelim','Bunun hiç önemi yok','Karşı taraf kötü biri, yeter','Şansımıza bırakalım']).slice(0,2);
+    DAVALAR[i]=[v.ad,k[1],k[2],k[3],[k[6],k[7],...yanlis()],[k[8],k[9],...yanlis()]];KISI[i]=v.kisi;
+    DOSYA[i]=[...v.dosya,k[3],k[5],v.avukat,v.hakim,k[4]];KANIT[i]=[k[10],...karistir(['Sinema bileti','Market fişi','Tatil fotoğrafı','Yemek tarifi']).slice(0,2)];
+    TEPKI[i]=[`“${k[7]}” dediniz, kayda geçti.`,`Sorum şuydu: ${k[6]}`,`“${k[9]}” yerinde bir cevap.`,`Ben şunu soruyorum: ${k[8]}`];
+  });sakla();
+}
+const vDavalar=davalar;davalar=function(){yerlestir();vDavalar()};
+const vKarar=karar;karar=function(i,p){vKarar(i,p);delete o.vaka[i];if(o.teklif===i)o.teklif=null;const a=Object.keys(o.konu||{});if(a.length>4)delete o.konu[a[0]];sakla()};
+
+// --- Dosya animasyonu ---
+const stil3=el('style');stil3.textContent='.klasor{position:relative;perspective:900px;animation:dus .8s cubic-bezier(.3,1.4,.6,1);margin-top:16px}@keyframes dus{from{transform:translateY(-110vh) rotate(-12deg)}}.kagit{background:#f6efdc;color:#222;border:10px solid #c9984f;border-radius:6px 18px 18px 6px;padding:16px;margin-bottom:12px;font-family:Georgia,serif}.kagit p{margin:8px 0;border-bottom:1px solid #d9ccaa;animation:gel .5s both}.kagit small{display:block;color:#8a6a35}@keyframes gel{from{opacity:0;transform:translateX(-20px)}}.kapak{position:absolute;inset:0;background:#c9984f;border-radius:6px 18px 18px 6px;transform-origin:left;animation:ac2 .9s .9s forwards;display:flex;align-items:center;justify-content:center;color:#3a2508;font:800 30px Georgia;pointer-events:none}@keyframes ac2{to{transform:rotateY(-115deg);opacity:0}}';document.head.append(stil3);
+dosya=function(i){
+  yerlestir();temizle();const d=DAVALAR[i],x=DOSYA[i],w=el('div','','klasor'),k=el('div','','kagit'),bas=el('div');bas.style.cssText='display:flex;gap:12px;align-items:center';
+  bas.append(avatar(i),el('h2',d[0]+' dosyası'));k.append(bas);
+  [['Konu',d[1]+' · '+tl(d[2])],['Yaş ve meslek',x[0]+', '+x[1]],['Kişilik',x[2]],['Müvekkil diyor ki',d[3]],['Karşı taraf',x[4]],['Karşı avukat / savcı',x[5]],['Hâkim ve mahkeme',x[6]+', '+x[7]],['Güçlü kanıtın',KANIT[i][0]]].forEach(([a,b],n)=>{const s=el('p');s.style.animationDelay=1.4+n*.18+'s';s.append(el('small',a),el('span',b));k.append(s)});
+  w.append(k,el('div','GİZLİ DOSYA','kapak'));ekle(w);nota(90,.6,.25,'square',.4);[0,1,2,3].forEach(n=>nota(1200+n*200,.9+n*.08,.05,'sawtooth',.04));
+  dugme('Davayı al',()=>{if(o.enerji<20||o.tok<10)return sonuc('Çok yorgun veya açsın','Eve gidip yemek ye ve uyu.',ev);SEV[i]>2?tehdit(i):durusma(i,0,0)},'ana');dugme('Dosyayı kapat',davalar);
+};
+
+// --- Mağazalar ---
+DUKKAN.push(['gomlek','Mavi gömlek',2500],['kazak','Yeşil kazak',4000],['kadife','Bordo takım',60000],['dsaat','Dijital saat',3000],['csaat','Çelik saat',15000],['isvec','İsviçre saati',750000],['okuma','Okuma gözlüğü',1200],['tv32','32 inç TV',12000],['konsol','Oyun konsolu',25000],['laptop','Dizüstü bilgisayar',40000],['tv65','65 inç TV',90000],['bitki','Salon bitkisi',1500],['hali','Halı',6000],['koltuk','Deri koltuk',30000],['yatak','Ortopedik yatak',45000]);
+const RENK={gomlek:['#3d7edb'],kazak:['#2f7d5c'],takim:['#4b515b','#343941','#b3262e'],luks:['#20409a','#162e6e','#f0c46c'],kadife:['#7a1f36','#4d1322','#e8d9b0']};
+const GRUP=[Object.keys(RENK),['dsaat','csaat','saat','isvec'],['okuma','gozluk']];
+ben=function(){const p={uzun:o.kadin,gozluk:GRUP[2].some(takili),saat:GRUP[1].some(takili)},g=GRUP[0].find(takili);if(g){const [a,b,c]=RENK[g];Object.assign(p,{ust:a},b?{alt:b,yaka:c}:{})}return p};
+const MAGAZALAR=[['👔 Elbiseci','#7d5a6b',[...GRUP[0]]],['⌚ Saatçi','#2f4a3f',[...GRUP[1]]],['👓 Optik','#3b6a80',['okuma','gozluk']],['📺 Elektronik','#23304f',['tv32','konsol','laptop','tv65']],['🛋️ Mobilyacı','#8a6440',['bitki','hali','koltuk','yatak']]];
+function cizUrun(r,id,x,y){
+  if(RENK[id]){const k=RENK[id][0];r(x+3,y,10,14,k);r(x,y+1,3,10,k);r(x+13,y+1,3,10,k);r(x+6,y,4,4,'#fff')}
+  else if(GRUP[1].includes(id)){r(x+6,y,4,15,'#333');r(x+3,y+3,10,9,id==='saat'||id==='isvec'?'#ffd23f':'#cfd4da');r(x+5,y+5,6,5,id==='dsaat'?'#3ee0a0':'#fff')}
+  else if(GRUP[2].includes(id)){[0,9].forEach(a=>{r(x+a,y+5,7,6,'#222');r(x+a+1,y+6,5,4,'#bfe6ff')});r(x+7,y+6,2,1,'#222')}
+  else if(id.startsWith('tv')||id==='laptop'){r(x,y+1,16,11,'#111');r(x+1,y+2,14,9,'#58c4e8');r(x+4,y+12,8,2,'#444')}
+  else if(id==='konsol'){r(x+2,y+5,12,7,'#eee');r(x+4,y+7,3,3,'#333');r(x+10,y+7,2,2,'#d33')}
+  else if(id==='bitki'){r(x+5,y+9,6,6,'#b5651d');r(x+3,y+1,10,9,'#2f7d46')}
+  else if(id==='hali'){r(x,y+5,16,9,'#a4161a');r(x+2,y+7,12,5,'#e8c46a')}
+  else{r(x,y+6,16,8,id==='koltuk'?'#6b3a22':'#4a78c2');r(x,y+2,3,12,'#4a2a18');r(x+13,y+6,3,8,'#4a2a18')}
+}
+function dukkanSahne(n){
+  const [ad,duvar,ids]=MAGAZALAR[n],[c,r]=tuval(160,100),g=c.getContext('2d');c.className='salon';let x=-30;
+  canli(c,()=>{r(0,0,160,100,duvar);r(0,72,160,28,'#b99b72');for(let a=0;a<160;a+=20)r(a,72,1,28,'#8d7350');
+    r(20,2,120,13,'#1b1410');g.fillStyle='#f2c66d';g.font='bold 9px Georgia';g.textAlign='center';g.fillText(ad.slice(ad.indexOf(' ')+1).toLocaleUpperCase('tr'),80,12);
+    [36,58].forEach(y=>r(58,y,98,3,'#4a2f1f'));ids.forEach((id,j)=>cizUrun(r,id,62+(j%4)*24,20+Math.floor(j/4)*22));
+    for(let a=0;a<3;a++)r(70+a*30+(t%20),2,2,2,'#fff7');
+    oyna(r,112,38,{ust:'#27384f',sac:'#555'},t%30<8,5);r(96,68,64,32,'#6e4526');r(96,68,64,4,'#c28b55');x=Math.min(18,x+4);oyna(r,x,50,ben(),0)});
+  ekle(c);
+}
+magaza=function(){
+  ust('Mağaza');ekle(el('h2','Hangi mağazaya gidelim?'));
+  MAGAZALAR.forEach(([ad,renk,ids],n)=>{const b=dugme(`${ad}\n${tl(Math.min(...ids.map(id=>DUKKAN.find(d=>d[0]===id)[2])))} ’den başlayan`,()=>dukkan(n));b.style.cssText=`white-space:pre-line;min-height:74px;background:linear-gradient(100deg,${renk},#16232e)`});
+};
+function dukkan(n){
+  ust('Mağaza');dukkanSahne(n);dugme('‹ Başka mağaza',magaza);
+  MAGAZALAR[n][2].map(id=>DUKKAN.find(d=>d[0]===id)).sort((a,b)=>a[2]-b[2]).forEach(([id,ad,f])=>{
+    const gr=GRUP.find(g=>g.includes(id)),d=el('div','','teklif'),ust2=el('div','','ust2'),[c,r]=tuval(16,16),y=el('div');c.style.cssText='width:64px;height:64px;background:#e9e4da;border-radius:12px';cizUrun(r,id,0,0);y.append(el('b',ad),el('div',var_(id)?'Sende var':tl(f),'altin'));ust2.append(c,y);
+    const b=el('button',var_(id)?(gr?(takili(id)?'Çıkar':'Giy'):'Evinde'):'Satın al','ana',()=>{const ilk=!var_(id);if(ilk){o.para-=f;o.sahip.push(id);o.itibar+=Math.min(10,1+Math.floor(f/20000));SES.dogru()}
+      if(gr){const c2=!ilk&&takili(id);o.giy=o.giy.filter(v=>!gr.includes(v));if(!c2)o.giy.push(id)}sakla();dukkan(n)});
+    b.disabled=var_(id)?!gr:o.para<f;d.append(ust2,b);ekle(d)});
+}
+
+// --- Gerçekçi ev ---
+function oda(){
+  const [c,r]=tuval(160,110),g=c.getContext('2d');c.className='salon';
+  canli(c,()=>{const q=g.createLinearGradient(0,0,0,72);q.addColorStop(0,'#cbb89a');q.addColorStop(1,'#a89274');r(0,0,160,72,q);for(let x=0;x<160;x+=10)r(x,0,1,72,'#ffffff18');r(0,70,160,3,'#e9dfcc');
+    r(0,73,160,37,'#8a5a36');for(let y=80;y<110;y+=9){r(0,y,160,1,'#6d4428');for(let x=(y%18)*3;x<160;x+=40)r(x,y-8,1,8,'#6d4428')}
+    r(48,10,40,32,'#fff');r(50,12,36,28,'#1c2b55');for(let n=0;n<6;n++){r(50+n*6,40-9-n*5%9,5,9+n*5%9,'#0d1430');if((t>>3)+n&1)r(52+n*6,34,1,2,'#ffd97a')}r(76,15,5,5,'#fff2c0');r(67,12,2,28,'#fff');r(43,8,8,40,'#8e2f3c');r(85,8,8,40,'#8e2f3c');
+    r(14,14,22,16,'#5a3a20');r(16,16,18,12,'#9fd0ea');r(16,23,18,5,'#4f8a4a');
+    if(var_('hali')){r(44,86,80,20,'#a4161a');r(50,90,68,12,'#e8c46a');r(58,93,52,6,'#a4161a')}
+    r(4,42,8,40,'#5a3420');r(10,58,48,20,'#eee');r(22,58,38,22,var_('yatak')?'#7a1f36':'#3f6db5');r(22,58,38,4,'#ffffff55');r(13,53,12,9,'#fff');r(10,78,50,5,'#5a3420');
+    r(96,58,34,14,'#4a2f1f');const b=var_('tv65')?[94,26,40,28]:var_('tv32')?[100,36,28,19]:[106,42,18,13];r(b[0],b[1],b[2],b[3],'#0b0b0d');r(b[0]+2,b[1]+2,b[2]-4,b[3]-4,['#3a7bd5','#5cc8a0','#d58a3a'][(t>>4)%3]);
+    if(var_('konsol'))r(100,61,10,4,'#eee');if(var_('laptop')){r(115,52,10,6,'#222');r(114,57,12,2,'#999')}
+    r(136,24,22,58,'#e9eef1');r(136,44,22,2,'#9aa8b0');r(139,30,2,11,'#555');r(139,49,2,16,'#555');r(152,28,3,3,'#d33');
+    if(var_('koltuk')){r(56,70,38,18,'#6b3a22');r(54,76,6,16,'#4a2414');r(90,76,6,16,'#4a2414');r(60,80,30,8,'#84492c')}
+    if(var_('bitki')){r(126,76,9,10,'#b5651d');r(122,60,17,17,'#2f7d46');r(127,55,7,7,'#3c9656')}
+    r(31,30,1,20,'#333');r(26,46,11,6,'#f2c66d');r(22,52,19,8,'#ffe9a822');oyna(r,70,56,ben(),0)});
+  return c;
+}
+const vEv=ev;ev=function(){vEv();m.querySelector('canvas').replaceWith(oda())};
+
+// --- Telefon: ana ekran, ayarlar, kendi fotoğrafın ---
+telefon=function(){
+  const k=tel('Ana ekran');k.querySelector('.bas').remove();const saat=el('div',new Date().toTimeString().slice(0,5)),g=el('div');saat.style.cssText='font-size:56px;font-weight:200;text-align:center;margin:8px 0 18px';g.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:8px';
+  [['💬','Mesaj',mesajlar,'#2fb457'],['📸','Sosyal',sosyal,'#c13584'],['💼','İşler',isler,'#8a6440'],['🏷️','İlanlar',ilanlar,'#d9a400'],['📰','Haber',haber,'#c0392b'],['🎮','Oyun',oyun,'#6c4bc4'],['⚙️','Ayarlar',ayarlar,'#66727d']].forEach(([i,ad,f,renk])=>{const w=el('div'),b=el('button',i,'',f);w.style.textAlign='center';b.style.cssText=`width:58px;height:58px;padding:0;margin:0;font-size:30px;text-align:center;border:0;border-radius:17px;background:${renk}`;w.append(b,el('div',ad,'soluk'));g.append(w)});k.append(saat,g);
+};
+const vTel=tel;tel=function(b){const k=vTel(b);if(o.fotoAcik&&o.foto)k.style.background=`linear-gradient(#0006,#0006),url(${o.foto}) center/cover`;return k};
+ayarlar=function(){
+  const k=tel('Ayarlar'),satir=(a,b,f)=>{const d=el('button',a+'\n'+b,'',f);d.style.cssText='white-space:pre-line;margin:0;border:0;border-bottom:1px solid #ffffff22;border-radius:0;background:#ffffff14';k.append(d)},baslik=a=>k.append(el('h2',a));
+  k.append(el('div',`👤 ${o.ad} · ${o.takipci||12} takipçi`,'kart'));baslik('Duvar kağıdı');
+  const g=el('div');g.style.cssText='display:grid;grid-template-columns:repeat(5,1fr);gap:6px';DUVAR.forEach(([ad,r],n)=>{const b=el('button',!o.fotoAcik&&(o.duvar||0)===n?'✓':'','',()=>{o.duvar=n;o.fotoAcik=false;sakla();ayarlar()});b.style.cssText=`height:80px;background:${r};border:2px solid #fff8;padding:0;text-align:center`;b.title=ad;g.append(b)});k.append(g);
+  const sec=el('input');sec.type='file';sec.accept='image/*';sec.hidden=true;sec.onchange=()=>{const f=sec.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=el('canvas'),s=Math.min(1,480/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);o.foto=c.toDataURL('image/jpeg',.7);o.fotoAcik=true;sakla();URL.revokeObjectURL(im.src);ayarlar()};im.src=URL.createObjectURL(f)};k.append(sec);
+  satir('🖼️ Kendi fotoğrafını seç','Galeriden arka plan yap',()=>sec.click());baslik('Ses');satir((o.sessiz?'🔇':'🔊')+' Oyun sesleri',o.sessiz?'Kapalı':'Açık',()=>{o.sessiz=!o.sessiz;sakla();ayarlar()});baslik('Telefon hakkında');satir('📱 AvukatPhone','Sürüm 3.0',()=>{});
+};
+
+// --- Değişen sohbetler ---
+const LAF=[['Bugün hava çok güzel, çıkalım mı?',['Çıkalım','Sahilde buluşalım.'],['İşim var','Yine mi dosya!'],['Akşam olur','Tamam, haberleşiriz.']],['Faturayı ödemeyi unutma!',['Hemen ödüyorum','Süpersin.'],['Unutmuştum','İyi ki yazdım.'],['Sen ödesen?','Hiç gülüşüm yok.']],['Televizyonda seni gördüm sandım!',['Olabilir','İmza isterim!'],['Ben değildim','Ama çok benziyordu.'],['Ne programıydı?','Akşam haberleri.']],['Doğum günümde geliyorsun, değil mi?',['Kesin','Pasta hazır olacak.'],['Ne zaman?','Cumartesi akşamı.'],['Hediyem hazır','Merak ettim!']],['Bana bir hukuk sorusu: emanetimi geri vermiyorlar.',['Yazılı olarak iste','Hemen yazıyorum.'],['Ofise gel','Yarın oradayım.'],['Delilin var mı?','Mesajlar duruyor.']],['Uyudun mu?',['Daha değil','Ben de uyuyamadım.'],['Neredeyse','İyi geceler o zaman.'],['Dosya okuyorum','Kendine dikkat et.']],['Yeni bir lokanta açıldı!',['Gidelim','Rezervasyon yapıyorum.'],['Pahalı mı?','Artık ünlü avukatsın.'],['Evde yiyelim','Sen pişir o zaman.']],['Arabam yolda kaldı!',['Geliyorum','Hayat kurtardın.'],['Çekici çağır','Çağırdım bile.'],['Neredesin?','Adliyenin önündeyim.']]];
+const vMesajlar=mesajlar;mesajlar=function(){
+  o.konu=o.konu||{};o.sohbet=o.sohbet||{};o.adim=o.adim||{};o.taze=o.taze||{};o.yeni=o.yeni||{};
+  ['Annem','Can','Kardeşim','Komşu Hasan'].forEach(a=>{const bitti=(o.adim[a]||0)>=((o.konu[a]||[]).length);if(!o.konu[a]||(bitti&&o.taze[a]!==o.gun)){o.konu[a]=[sec1(LAF)];o.adim[a]=0;o.taze[a]=o.gun;o.yeni[a]=1}});
+  delete SOHBET.Annem;delete SOHBET.Can;delete SOHBET['Selin Hanım'];sakla();vMesajlar();
+};
+
+// --- Müzik ve ana menü sahnesi ---
+let calar;
+function muzik(){if(calar)return;let n=0;const e=[262,330,392,523,220,262,330,440,175,220,262,349,196,247,294,392];calar=setInterval(()=>{nota(e[n%16],0,.6,'sine',.12);if(n%4===0)nota(e[n%16]/2,0,1.4,'triangle',.1);n++},320)}
+function sus(){clearInterval(calar);calar=null}
+const vOfis=ofis;ofis=function(){sus();vOfis()};
+const vYukle=yukle;yukle=function(){vYukle();ekle(el('div','🎵 Müzik için ekrana dokun','soluk'));document.addEventListener('pointerdown',muzik,{once:true})};
+const vMenu=menu;menu=function(){
+  vMenu();const h=m.querySelector('h1');if(!h)return;o=o||kayit||yeni();
+  const [c,r]=tuval(160,100),g=c.getContext('2d');c.className='salon';
+  canli(c,()=>{const q=g.createLinearGradient(0,0,0,70);q.addColorStop(0,'#101a3a');q.addColorStop(1,'#d07a55');r(0,0,160,70,q);for(let n=0;n<16;n++){const y=18+n*13%30;r(n*10,70-y,9,y,'#17182e');for(let a=74-y;a<68;a+=6)r(n*10+2,a,2,2,(a+n+(t>>3))%3?'#ffd97a':'#333')}
+    [0,52,106,158].forEach(x=>r(x,0,3,70,'#2b1d14'));r(0,70,160,30,'#4a2f1f');oyna(r,64,30,ben(),0);r(28,72,104,6,'#a8713f');r(34,78,92,22,'#6e4526');r(40,66,16,6,'#ddd');r(112,56,2,16,'#222');r(105,54,14,4,'#2f8f6b')});
+  h.textContent=kayit&&kayit.ad?`Av. ${kayit.ad}`:'Avukat Kariyeri';h.after(c);if(kayit&&kayit.ad)c.after(el('div',`Gün ${kayit.gun} · Kasa ${tl(kayit.para)} · İtibar ${kayit.itibar}`,'kart'));
+};
+yukle();
+</script>
+</body>
+</html>
